@@ -1,5 +1,14 @@
 package b23.mmp;
 
+import com.google.gson.JsonParser;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -16,94 +25,102 @@ import net.minecraft.world.item.Items;
 public final class Appearance {
     public enum Category { HEAD, CHEST, LEGS, FEET, HAND }
 
-    public enum Material {
-        WITCH_HAT("witch_hat", "女巫帽", "Witch Hat", "Trickster", () -> Items.DIAMOND_HELMET),
-        IRON_KNIFE("iron_knife", "铁刀", "Iron Knife", "Farmer’s Delight", () -> Items.IRON_SWORD),
-        MH_ARCHEDCROWN("more_hats/archedcrown", "Archedcrown"),
-        MH_BANANA("more_hats/banana", "Banana"),
-        MH_BEANIEBLACK("more_hats/beanieblack", "Beanie [black]"),
-        MH_BEANIEBLUE("more_hats/beanieblue", "Beanie [blue]"),
-        MH_BEANIEGRAY("more_hats/beaniegray", "Beanie [gray]"),
-        MH_BEANIEGREEN("more_hats/beaniegreen", "Beanie [green]"),
-        MH_BEANIERED("more_hats/beaniered", "Beanie [red]"),
-        MH_BUNNYMASK("more_hats/bunnymask", "Bunnymask"),
-        MH_CAPBLACK("more_hats/capblack", "Cap [black]"),
-        MH_CAPBLUE("more_hats/capblue", "Cap [blue]"),
-        MH_CAPRED("more_hats/capred", "Cap [red]"),
-        MH_CAPWHITE("more_hats/capwhite", "Cap [white]"),
-        MH_CHEFHATBLACK("more_hats/chefhatblack", "Chefhat [black]"),
-        MH_CHEFHATWHITE("more_hats/chefhatwhite", "Chefhat [white]"),
-        MH_CHRISTMASHATBLUE("more_hats/christmashatblue", "Christmashat [blue]"),
-        MH_CHRISTMASHATGREEN("more_hats/christmashatgreen", "Christmashat [green]"),
-        MH_CHRISTMASHATRED("more_hats/christmashatred", "Christmashat [red]"),
-        MH_CIGARETTE("more_hats/cigarette", "Cigarette [1]"),
-        MH_CIGARETTE2("more_hats/cigarette2", "Cigarette [2]"),
-        MH_CIGARETTE3("more_hats/cigarette3", "Cigarette [3]"),
-        MH_COWBOYHATBLACK("more_hats/cowboyhatblack", "Cowboyhat [black]"),
-        MH_COWBOYHATBROWN("more_hats/cowboyhatbrown", "Cowboyhat [brown]"),
-        MH_CROWNGOLD("more_hats/crowngold", "Crown [gold]"),
-        MH_CROWNSILVER("more_hats/crownsilver", "Crown [silver]"),
-        MH_DEERANTLERS("more_hats/deerantlers", "Deerantlers"),
-        MH_DIVINGMASK("more_hats/divingmask", "Divingmask [1]"),
-        MH_DIVINGMASK2("more_hats/divingmask2", "Divingmask [2]"),
-        MH_DIVINGMASK3("more_hats/divingmask3", "Divingmask [3]"),
-        MH_DWARFFACE("more_hats/dwarfface", "Dwarfface [1]"),
-        MH_DWARFFACE2("more_hats/dwarfface2", "Dwarfface [2]"),
-        MH_DWARFFACE3("more_hats/dwarfface3", "Dwarfface [3]"),
-        MH_GHOST("more_hats/ghost", "Ghost"),
-        MH_GROUCHOGLASSES("more_hats/grouchoglasses", "Grouchoglasses [1]"),
-        MH_GROUCHOGLASSES2("more_hats/grouchoglasses2", "Grouchoglasses [2]"),
-        MH_GROUCHOGLASSES3("more_hats/grouchoglasses3", "Grouchoglasses [3]"),
-        MH_HALOOFTHESUN("more_hats/haloofthesun", "Haloofthesun"),
-        MH_HOTDOG("more_hats/hotdog", "Hotdog"),
-        MH_IMPHORNS("more_hats/imphorns", "Imphorns"),
-        MH_JESTERHAT("more_hats/jesterhat", "Jesterhat"),
-        MH_KNIGHTHELMET("more_hats/knighthelmet", "Knighthelmet"),
-        MH_MANIACMASK("more_hats/maniacmask", "Maniacmask"),
-        MH_MINERHATRED("more_hats/minerhatred", "Minerhat [red]"),
-        MH_MINERHATWHITE("more_hats/minerhatwhite", "Minerhat [white]"),
-        MH_MINERHATYELLOW("more_hats/minerhatyellow", "Minerhat [yellow]"),
-        MH_NUTCRACKERHAT("more_hats/nutcrackerhat", "Nutcrackerhat"),
-        MH_SCARFBROWN("more_hats/scarfbrown", "Scarf [brown]"),
-        MH_SCARFGRAY("more_hats/scarfgray", "Scarf [gray]"),
-        MH_SCARFGREEN("more_hats/scarfgreen", "Scarf [green]"),
-        MH_SCARFPINK("more_hats/scarfpink", "Scarf [pink]"),
-        MH_SCARFPURPLE("more_hats/scarfpurple", "Scarf [purple]"),
-        MH_SOMBREROBLUE("more_hats/sombreroblue", "Sombrero [blue]"),
-        MH_SOMBREROPURPLE("more_hats/sombreropurple", "Sombrero [purple]"),
-        MH_SOMBRERORED("more_hats/sombrerored", "Sombrero [red]"),
-        MH_STRAWHATBLUE("more_hats/strawhatblue", "Strawhat [blue]"),
-        MH_STRAWHATPURPLE("more_hats/strawhatpurple", "Strawhat [purple]"),
-        MH_STRAWHATRED("more_hats/strawhatred", "Strawhat [red]"),
-        MH_STRAWHATWHITE("more_hats/strawhatwhite", "Strawhat [white]"),
-        MH_SUNGLASSES("more_hats/sunglasses", "Sunglasses [1]"),
-        MH_SUNGLASSES2("more_hats/sunglasses2", "Sunglasses [2]"),
-        MH_SUNGLASSES3("more_hats/sunglasses3", "Sunglasses [3]"),
-        MH_TOPHATDARK("more_hats/tophatdark", "Tophat [dark]"),
-        MH_TOPHAT("more_hats/tophat", "Tophat [red]"),
-        MH_TRAFFICCONE("more_hats/trafficcone", "Trafficcone"),
-        MH_TRASHLID("more_hats/trashlid", "Trashlid"),
-        MH_TV("more_hats/tv", "Tv"),
-        MH_USHANKABROWN("more_hats/ushankabrown", "Ushanka [brown]"),
-        MH_USHANKAGRAY("more_hats/ushankagray", "Ushanka [gray]"),
-        MH_USHANKAGREEN("more_hats/ushankagreen", "Ushanka [green]"),
-        MH_USHANKAPINK("more_hats/ushankapink", "Ushanka [pink]"),
-        MH_WITCHHATGRAY("more_hats/witchhatgray", "Witchhat [gray]"),
-        MH_WITCHHATGREEN("more_hats/witchhatgreen", "Witchhat [green]"),
-        MH_WITCHHATPURPLE("more_hats/witchhatpurple", "Witchhat [purple]"),
-        MH_WOLFEARSBLUE("more_hats/wolfearsblue", "Wolfears [blue]"),
-        MH_WOLFEARSGRAY("more_hats/wolfearsgray", "Wolfears [gray]"),
-        MH_WOLFEARSORANGE("more_hats/wolfearsorange", "Wolfears [orange]"),
-        MH_WOLFEARSWHITE("more_hats/wolfearswhite", "Wolfears [white]"),
-        ART_BUNNY_HOPPERS("artifacts/bunny_hoppers", "跃兔鞋", "Bunny Hoppers", Category.FEET),
-        ART_SNORKEL("artifacts/snorkel", "通气管", "Snorkel", Category.HEAD),
-        ART_NIGHT_VISION_GOGGLES("artifacts/night_vision_goggles", "夜视仪", "Night Vision Goggles", Category.HEAD),
-        ART_PLASTIC_DRINKING_HAT("artifacts/plastic_drinking_hat", "塑料饮水帽", "Plastic Drinking Hat", Category.HEAD),
-        ART_NOVELTY_DRINKING_HAT("artifacts/novelty_drinking_hat", "新型饮水帽", "Novelty Drinking Hat", Category.HEAD),
-        ART_VILLAGER_HAT("artifacts/villager_hat", "村民草帽", "Villager Hat", Category.HEAD),
-        ART_SUPERSTITIOUS_HAT("artifacts/superstitious_hat", "迷信之帽", "Superstitious Hat", Category.HEAD),
-        ART_ANGLERS_HAT("artifacts/anglers_hat", "钓鱼佬帽", "Angler's Hat", Category.HEAD),
-        ART_COWBOY_HAT("artifacts/cowboy_hat", "牛仔帽", "Cowboy Hat", Category.HEAD);
+    public static final class Material {
+        public static final Material WITCH_HAT = new Material("witch_hat", "女巫帽", "Witch Hat", "Trickster", () -> Items.DIAMOND_HELMET);
+        public static final Material IRON_KNIFE = new Material("iron_knife", "铁刀", "Iron Knife", "Farmer’s Delight", () -> Items.IRON_SWORD);
+        public static final Material ART_BUNNY_HOPPERS = new Material("artifacts/bunny_hoppers", "跃兔鞋", "Bunny Hoppers", Category.FEET);
+        public static final Material ART_NOVELTY_DRINKING_HAT = new Material("artifacts/novelty_drinking_hat", "新型饮水帽", "Novelty Drinking Hat", Category.HEAD);
+
+        private static final java.util.List<Material> BUILTINS = java.util.List.of(
+                WITCH_HAT,
+                IRON_KNIFE,
+                new Material("more_hats/archedcrown", "Archedcrown"),
+                new Material("more_hats/banana", "Banana"),
+                new Material("more_hats/beanieblack", "Beanie [black]"),
+                new Material("more_hats/beanieblue", "Beanie [blue]"),
+                new Material("more_hats/beaniegray", "Beanie [gray]"),
+                new Material("more_hats/beaniegreen", "Beanie [green]"),
+                new Material("more_hats/beaniered", "Beanie [red]"),
+                new Material("more_hats/bunnymask", "Bunnymask"),
+                new Material("more_hats/capblack", "Cap [black]"),
+                new Material("more_hats/capblue", "Cap [blue]"),
+                new Material("more_hats/capred", "Cap [red]"),
+                new Material("more_hats/capwhite", "Cap [white]"),
+                new Material("more_hats/chefhatblack", "Chefhat [black]"),
+                new Material("more_hats/chefhatwhite", "Chefhat [white]"),
+                new Material("more_hats/christmashatblue", "Christmashat [blue]"),
+                new Material("more_hats/christmashatgreen", "Christmashat [green]"),
+                new Material("more_hats/christmashatred", "Christmashat [red]"),
+                new Material("more_hats/cigarette", "Cigarette [1]"),
+                new Material("more_hats/cigarette2", "Cigarette [2]"),
+                new Material("more_hats/cigarette3", "Cigarette [3]"),
+                new Material("more_hats/cowboyhatblack", "Cowboyhat [black]"),
+                new Material("more_hats/cowboyhatbrown", "Cowboyhat [brown]"),
+                new Material("more_hats/crowngold", "Crown [gold]"),
+                new Material("more_hats/crownsilver", "Crown [silver]"),
+                new Material("more_hats/deerantlers", "Deerantlers"),
+                new Material("more_hats/divingmask", "Divingmask [1]"),
+                new Material("more_hats/divingmask2", "Divingmask [2]"),
+                new Material("more_hats/divingmask3", "Divingmask [3]"),
+                new Material("more_hats/dwarfface", "Dwarfface [1]"),
+                new Material("more_hats/dwarfface2", "Dwarfface [2]"),
+                new Material("more_hats/dwarfface3", "Dwarfface [3]"),
+                new Material("more_hats/ghost", "Ghost"),
+                new Material("more_hats/grouchoglasses", "Grouchoglasses [1]"),
+                new Material("more_hats/grouchoglasses2", "Grouchoglasses [2]"),
+                new Material("more_hats/grouchoglasses3", "Grouchoglasses [3]"),
+                new Material("more_hats/haloofthesun", "Haloofthesun"),
+                new Material("more_hats/hotdog", "Hotdog"),
+                new Material("more_hats/imphorns", "Imphorns"),
+                new Material("more_hats/jesterhat", "Jesterhat"),
+                new Material("more_hats/knighthelmet", "Knighthelmet"),
+                new Material("more_hats/maniacmask", "Maniacmask"),
+                new Material("more_hats/minerhatred", "Minerhat [red]"),
+                new Material("more_hats/minerhatwhite", "Minerhat [white]"),
+                new Material("more_hats/minerhatyellow", "Minerhat [yellow]"),
+                new Material("more_hats/nutcrackerhat", "Nutcrackerhat"),
+                new Material("more_hats/scarfbrown", "Scarf [brown]"),
+                new Material("more_hats/scarfgray", "Scarf [gray]"),
+                new Material("more_hats/scarfgreen", "Scarf [green]"),
+                new Material("more_hats/scarfpink", "Scarf [pink]"),
+                new Material("more_hats/scarfpurple", "Scarf [purple]"),
+                new Material("more_hats/sombreroblue", "Sombrero [blue]"),
+                new Material("more_hats/sombreropurple", "Sombrero [purple]"),
+                new Material("more_hats/sombrerored", "Sombrero [red]"),
+                new Material("more_hats/strawhatblue", "Strawhat [blue]"),
+                new Material("more_hats/strawhatpurple", "Strawhat [purple]"),
+                new Material("more_hats/strawhatred", "Strawhat [red]"),
+                new Material("more_hats/strawhatwhite", "Strawhat [white]"),
+                new Material("more_hats/sunglasses", "Sunglasses [1]"),
+                new Material("more_hats/sunglasses2", "Sunglasses [2]"),
+                new Material("more_hats/sunglasses3", "Sunglasses [3]"),
+                new Material("more_hats/tophatdark", "Tophat [dark]"),
+                new Material("more_hats/tophat", "Tophat [red]"),
+                new Material("more_hats/trafficcone", "Trafficcone"),
+                new Material("more_hats/trashlid", "Trashlid"),
+                new Material("more_hats/tv", "Tv"),
+                new Material("more_hats/ushankabrown", "Ushanka [brown]"),
+                new Material("more_hats/ushankagray", "Ushanka [gray]"),
+                new Material("more_hats/ushankagreen", "Ushanka [green]"),
+                new Material("more_hats/ushankapink", "Ushanka [pink]"),
+                new Material("more_hats/witchhatgray", "Witchhat [gray]"),
+                new Material("more_hats/witchhatgreen", "Witchhat [green]"),
+                new Material("more_hats/witchhatpurple", "Witchhat [purple]"),
+                new Material("more_hats/wolfearsblue", "Wolfears [blue]"),
+                new Material("more_hats/wolfearsgray", "Wolfears [gray]"),
+                new Material("more_hats/wolfearsorange", "Wolfears [orange]"),
+                new Material("more_hats/wolfearswhite", "Wolfears [white]"),
+                ART_BUNNY_HOPPERS,
+                new Material("artifacts/snorkel", "通气管", "Snorkel", Category.HEAD),
+                new Material("artifacts/night_vision_goggles", "夜视仪", "Night Vision Goggles", Category.HEAD),
+                new Material("artifacts/plastic_drinking_hat", "塑料饮水帽", "Plastic Drinking Hat", Category.HEAD),
+                ART_NOVELTY_DRINKING_HAT,
+                new Material("artifacts/villager_hat", "村民草帽", "Villager Hat", Category.HEAD),
+                new Material("artifacts/superstitious_hat", "迷信之帽", "Superstitious Hat", Category.HEAD),
+                new Material("artifacts/anglers_hat", "钓鱼佬帽", "Angler's Hat", Category.HEAD),
+                new Material("artifacts/cowboy_hat", "牛仔帽", "Cowboy Hat", Category.HEAD));
+
+        public static Material[] values() { return Catalog.ALL.toArray(Material[]::new); }
 
         public final Identifier model;
         public final String anvilName;
@@ -111,6 +128,7 @@ public final class Appearance {
         public final String source;
         private final Supplier<Item> base;
         private final Category category;
+        private final List<String> aliases;
 
         Material(String model, String anvilName, String englishName, String source, Supplier<Item> base) {
             this(model, anvilName, englishName, source, base,
@@ -124,12 +142,18 @@ public final class Appearance {
 
         private Material(String model, String anvilName, String englishName, String source, Supplier<Item> base,
                          Category category) {
+            this(model, anvilName, englishName, source, base, category, List.of());
+        }
+
+        private Material(String model, String anvilName, String englishName, String source, Supplier<Item> base,
+                         Category category, List<String> aliases) {
             this.model = Identifier.fromNamespaceAndPath("b23_mmp", model);
             this.anvilName = anvilName;
             this.englishName = englishName;
             this.source = source;
             this.base = base;
             this.category = category;
+            this.aliases = List.copyOf(aliases);
         }
 
         Material(String model, String exactName) {
@@ -139,6 +163,17 @@ public final class Appearance {
         public Category category() { return category; }
 
         public boolean armorMesh() { return source.equals("Artifacts"); }
+
+        public Item baseItem() { return base.get(); }
+
+        public List<String> anvilNames() {
+            var names = new ArrayList<String>();
+            names.add(anvilName);
+            if (armorMesh()) names.add(englishName);
+            if (this == ART_NOVELTY_DRINKING_HAT) names.add("新颖饮水帽");
+            names.addAll(aliases);
+            return List.copyOf(names);
+        }
 
         private Item alternative() {
             return switch (category) {
@@ -169,16 +204,53 @@ public final class Appearance {
         }
     }
 
-    private static final java.util.Map<String, Material> BY_NAME = java.util.Arrays.stream(Material.values())
-            .flatMap(material -> {
-                var names = java.util.stream.Stream.of(material.anvilName);
-                if (material.armorMesh()) names = java.util.stream.Stream.concat(names, java.util.stream.Stream.of(material.englishName));
-                if (material == Material.ART_NOVELTY_DRINKING_HAT) {
-                    names = java.util.stream.Stream.concat(names, java.util.stream.Stream.of("新颖饮水帽"));
+    private record NameKey(Item carrier, String name) { }
+
+    private static final class Catalog {
+        private static final List<Material> ALL = load();
+        private static final Map<NameKey, Material> BY_NAME = index();
+
+        private static List<Material> load() {
+            var materials = new ArrayList<>(Material.BUILTINS);
+            var stream = Appearance.class.getResourceAsStream("/b23_mmp/moredeco.jsonl");
+            if (stream == null) throw new IllegalStateException("Missing bundled MoreDeco catalog");
+            try (var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                for (String line; (line = reader.readLine()) != null;) {
+                    var data = JsonParser.parseString(line).getAsJsonObject();
+                    String id = data.get("id").getAsString();
+                    if (!"diamond_helmet".equals(data.get("carrier").getAsString())
+                            || !id.startsWith("moredeco/carved_pumpkin_")) {
+                        throw new IllegalStateException("MoreDeco catalog must contain wearable head models only: " + id);
+                    }
+                    var names = new ArrayList<String>();
+                    data.getAsJsonArray("names").forEach(name -> names.add(name.getAsString()));
+                    String primary = names.removeFirst();
+                    materials.add(new Material(id, primary, primary, "MoreDeco", () -> Items.DIAMOND_HELMET,
+                            Category.HEAD, names));
                 }
-                return names.map(name -> java.util.Map.entry(name, material));
-            })
-            .collect(java.util.stream.Collectors.toUnmodifiableMap(java.util.Map.Entry::getKey, java.util.Map.Entry::getValue));
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot read bundled MoreDeco catalog", e);
+            }
+            return List.copyOf(materials);
+        }
+
+        private static Map<NameKey, Material> index() {
+            var map = new HashMap<NameKey, Material>();
+            for (var material : ALL) {
+                for (String name : material.anvilNames()) {
+                    put(map, new NameKey(material.baseItem(), name), material);
+                    var alternate = material.alternative();
+                    if (alternate != null) put(map, new NameKey(alternate, name), material);
+                }
+            }
+            return Map.copyOf(map);
+        }
+
+        private static void put(Map<NameKey, Material> map, NameKey key, Material material) {
+            var previous = map.putIfAbsent(key, material);
+            if (previous != null && previous != material) throw new IllegalStateException("Conflicting appearance: " + key);
+        }
+    }
 
     private Appearance() { }
 
@@ -211,8 +283,7 @@ public final class Appearance {
         if (stack.isEmpty()) return null;
         Component name = stack.get(DataComponents.CUSTOM_NAME);
         if (name == null) return null;
-        Material material = BY_NAME.get(name.getString());
-        return material != null && material.accepts(stack.getItem()) ? material : null;
+        return Catalog.BY_NAME.get(new NameKey(stack.getItem(), name.getString()));
     }
 
     public static Identifier modelFor(ItemStack stack, ItemDisplayContext context) {

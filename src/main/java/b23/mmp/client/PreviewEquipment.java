@@ -1,7 +1,7 @@
 package b23.mmp.client;
 
 import b23.mmp.Appearance.Category;
-import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -26,7 +26,7 @@ public final class PreviewEquipment {
     }
 
     public static boolean apply(AvatarRenderState state, Category slot, ItemStack sample,
-                             BiConsumer<ItemStackRenderState, ItemDisplayContext> model) {
+                             BiPredicate<ItemStackRenderState, ItemDisplayContext> replacement) {
         boolean left = state.mainArm == HumanoidArm.LEFT;
         ItemDisplayContext context = switch (slot) {
             case HEAD -> ItemDisplayContext.HEAD;
@@ -35,13 +35,11 @@ public final class PreviewEquipment {
         };
         if (context == null) return true;
         var probe = new ItemStackRenderState();
-        model.accept(probe, context);
-        if (probe.isEmpty()) return true; // No change: preserve the already extracted vanilla state.
+        if (!replacement.test(probe, context)) return true; // Preserve the already extracted state.
         switch (slot) {
             case HEAD -> {
                 state.headItem.clear();
-                model.accept(state.headItem, ItemDisplayContext.HEAD);
-                if (state.headItem.isEmpty()) return false;
+                if (!replacement.test(state.headItem, context)) return false;
                 state.headEquipment = ItemStack.EMPTY;
                 state.wornHeadType = null;
                 state.wornHeadProfile = null;
@@ -49,8 +47,7 @@ public final class PreviewEquipment {
             case HAND -> {
                 var hand = state.getMainHandItemState();
                 hand.clear();
-                model.accept(hand, context);
-                if (hand.isEmpty()) return false;
+                if (!replacement.test(hand, context)) return false;
                 if (left) {
                     state.leftHandItemStack = sample;
                     state.leftArmPose = ArmPose.ITEM;

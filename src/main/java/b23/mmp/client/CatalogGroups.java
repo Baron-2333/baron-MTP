@@ -10,7 +10,54 @@ import java.util.Set;
 /** Keeps presentation folding separate from the material names used in the anvil. */
 public final class CatalogGroups {
     private record Key(String source, String style) { }
-    private record Entry(String name, int index) { }
+    private record Entry(String name, int index, String color) { }
+    record Style(String title, String color) { }
+
+    // Use specific upstream model families, never a broad name such as ‘mask’ or ‘hat’.
+    private static final Map<String, String> DECO_FAMILIES = Map.ofEntries(
+            Map.entry("vyunki_", "Convolvulus"),
+            Map.entry("o4ku_black_glasses_", "Cool black sunglasses"),
+            Map.entry("o4ku_cinema_glasses_", "Movie glasses"),
+            Map.entry("o4ku_cool_glasses_", "Sexy sunglasses"),
+            Map.entry("o4ku_copper_monocle_", "Copper monocle"),
+            Map.entry("o4ku_gold_monocle_", "Gold monocle"),
+            Map.entry("o4ku_green_glasses_", "Green glasses purpose"),
+            Map.entry("o4ku_simple_monocle_", "Simplified monocle"),
+            Map.entry("cylinder_", "Top hats"),
+            Map.entry("mask_blue_", "Blue Mask"),
+            Map.entry("mask_gradient_", "Gradient mask"),
+            Map.entry("mask_lutatto_", "Lutatto Mask"),
+            Map.entry("mask_paper_pocet_", "Bag on the head"),
+            Map.entry("pirats_capitan_", "Captain's tricorn"),
+            Map.entry("winter_sharf_", "Winter scarves"),
+            Map.entry("reference_baiarslii_hat_", "Boyarsky's hat"));
+
+    static Style styleFor(String source, String name, String model) {
+        String prefix = "moredeco/carved_pumpkin_";
+        if (source.equals("MoreDeco") && model.startsWith(prefix)) {
+            String id = model.substring(prefix.length());
+            var words = name.split(" ", 2);
+            String color = switch (words[0]) {
+                case "Blue", "Green", "Gray", "Orange", "Purple", "Red", "White", "Yellow" -> words[0];
+                default -> "";
+            };
+            if (id.startsWith("water_mask_water_mask_")) return new Style("Underwater mask", color);
+            if (id.startsWith("povazka_")) return new Style("Armband", color);
+            if (id.startsWith("winter_shapka_")) return new Style("Winter hat", color);
+            if (id.startsWith("mental_")) return new Style("Waves", color);
+            if (id.startsWith("fruit_shoot_")) {
+                String variant = id.substring("fruit_shoot_".length());
+                if (variant.startsWith("fruit_shoot")) return new Style("Fruit Shoot", "Red");
+                if (variant.startsWith("green_fruit_shoot")) return new Style("Fruit Shoot", "Green");
+            }
+            for (var family : DECO_FAMILIES.entrySet()) {
+                if (id.startsWith(family.getKey())) return new Style(family.getValue(), "");
+            }
+        }
+        int variant = name.lastIndexOf(" [");
+        String style = variant > 0 && name.endsWith("]") ? name.substring(0, variant) : name;
+        return new Style(style, CatalogSearch.colorKey(name));
+    }
 
     public record Row(String label, String source, String style, int depth, int materialIndex, int count,
                       boolean expanded, int coverIndex, int colorCount) {
@@ -26,19 +73,28 @@ public final class CatalogGroups {
     private List<Row> visibleRows;
 
     public CatalogGroups(List<String> sourceNames, List<String> anvilNames) {
-        if (sourceNames.size() != anvilNames.size()) throw new IllegalArgumentException("Catalog lists differ in size");
+        this(sourceNames, anvilNames, java.util.Collections.nCopies(anvilNames.size(), ""));
+    }
+
+    public CatalogGroups(List<String> sourceNames, List<String> anvilNames, List<String> modelIds) {
+        if (sourceNames.size() != anvilNames.size() || modelIds.size() != anvilNames.size()) {
+            throw new IllegalArgumentException("Catalog lists differ in size");
+        }
         for (int i = 0; i < sourceNames.size(); i++) {
             String source = sourceNames.get(i);
             String name = anvilNames.get(i);
-            int variant = name.lastIndexOf(" [");
-            String style = variant > 0 && name.endsWith("]") ? name.substring(0, variant) : name;
+            var style = styleFor(source, name, modelIds.get(i));
             sources.computeIfAbsent(source, ignored -> new LinkedHashMap<>())
-                    .computeIfAbsent(style, ignored -> new ArrayList<>()).add(new Entry(name, i));
+                    .computeIfAbsent(style.title(), ignored -> new ArrayList<>()).add(new Entry(name, i, style.color()));
         }
         rebuild();
     }
 
     public List<Row> visibleRows() { return visibleRows; }
+
+    public static String heading(String style, boolean chinese) {
+        return chinese ? CatalogSearch.styleTitle(style) : style;
+    }
 
     public List<Row> filter(java.util.function.IntPredicate matches) {
         var hits = new ArrayList<Row>();
@@ -90,9 +146,8 @@ public final class CatalogGroups {
                     continue;
                 }
                 boolean showVariants = expanded.contains(new Key(source, style));
-                int colors = (int)entries.stream().map(entry -> CatalogSearch.colorKey(entry.name()))
-                        .filter(key -> !key.isEmpty()).distinct().count();
-                boolean colorGroup = colors == entries.size();
+                int colors = (int)entries.stream().map(Entry::color).filter(key -> !key.isEmpty()).distinct().count();
+                boolean colorGroup = colors > 1 && entries.stream().noneMatch(entry -> entry.color().isEmpty());
                 rows.add(new Row(style, source, style, 1, -1, entries.size(), showVariants,
                         colorGroup ? entries.getFirst().index() : -1, colorGroup ? colors : 0));
                 if (showVariants) for (Entry entry : entries) {

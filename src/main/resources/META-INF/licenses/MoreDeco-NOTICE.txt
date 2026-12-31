@@ -1,0 +1,21 @@
+MoreDeco 2.1 by _Webber_3 (Веббер / Webber), as credited in pack.mcmeta.
+Author: https://modrinth.com/user/Webber
+Project: https://modrinth.com/resourcepack/moredeco
+Release: https://modrinth.com/resourcepack/moredeco/version/vpegr9XD
+Rename documentation: https://moredeco.gitbook.io/rpnames
+Original archive: §aMoreDeco §62.1§r.zip
+SHA-512: 7a4a178223e57b22807a88361bc4601fb50fc0049185a0f3d4c736ed9d4b4ad188afbe66cf9d9abaaae4d2f401bc11b923ceb0a08cc369e57fcba352d64d75e3
+
+The imported MoreDeco assets are licensed under Creative Commons Attribution
+4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+The license text is in CC-BY-4.0.txt alongside this notice.
+B23-MTP port changes: extracted the 143 selected wearable head appearances and
+288 exact English/Russian names into isolated definitions and a UTF-8 manifest.
+Custom models, textures and animation metadata were relocated to the b23_mmp
+namespace. Missing particle slots reuse existing model textures; geometry and face
+texture assignments are unchanged. Head-display models formerly using carved pumpkins use diamond or
+netherite helmets. The display-context selection for the monarch crown was kept.
+Models with separately credited or unclear third-party material were omitted;
+unused areas of the shared mask atlas were cleared to exclude such designs.
+No non-wearable entries, shaders, global overrides, custom fonts, OptiFine rules,
+sounds, or upstream executable code are included.

@@ -1,4 +1,4 @@
-"""Offline build against the Modrinth 26.3 / Fabric 0.20.1 cache."""
+"""Offline build for Minecraft 26.3, 26.4, or 26.4.1 with Fabric Loader 0.20.1."""
 import argparse
 import json
 import os
@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "26.3-0.20.1"
+FABRIC = "0.20.1"
+TARGETS = ("26.3", "26.4", "26.4.1")
 RES = ROOT / "src/main/resources"
 
 
@@ -18,11 +19,15 @@ def main():
     parser.add_argument("--jdk", type=Path, required=True)
     parser.add_argument("--meta", type=Path, required=True)
     parser.add_argument("--test-only", action="store_true")
+    parser.add_argument("--minecraft", choices=TARGETS, default="26.3")
     args = parser.parse_args()
     suffix = ".exe" if os.name == "nt" else ""
     tools = {name: args.jdk.resolve() / "bin" / (name + suffix) for name in ("java", "javac", "javap", "jar")}
     meta = args.meta.resolve()
-    manifest = meta / "versions" / VERSION / (VERSION + ".json")
+    version = f"{args.minecraft}-{FABRIC}"
+    manifest = meta / "versions" / version / (version + ".json")
+    if not manifest.is_file():
+        parser.error(f"Missing cached manifest: {manifest}")
     game = manifest.with_suffix(".jar")
     deps = {}
     for library in json.loads(manifest.read_text(encoding="utf-8"))["libraries"]:
@@ -57,13 +62,32 @@ def main():
         cp = os.pathsep.join(map(str, [game, *deps.values()]))
         flags = ("-encoding", "UTF-8", "--release", "25", "-proc:none", "-Xlint:all,-classfile", "-Werror")
         sources = sorted((ROOT / "src/main/java").rglob("*.java"))
+        if args.minecraft != "26.3":
+            screen = ROOT / "src/main/java/b23/mmp/client/MaterialCatalogScreen.java"
+            text = screen.read_text(encoding="utf-8")
+            # 26.4 moved pointer coordinates onto the extractor and hid widget visibility.
+            edits = (
+                ("row.visible = row.active = index < listedRows().size();", "row.setVisible(row.active = index < listedRows().size());"),
+                ("if (!row.visible) continue;", "if (!row.isVisible()) continue;"),
+                ("extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta)", "extractContents(GuiGraphicsExtractor g)"),
+                ("extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta)", "extractBackground(GuiGraphicsExtractor g)"),
+                ("extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {", "extractRenderState(GuiGraphicsExtractor g) {\n        int mouseX = g.mouseX(), mouseY = g.mouseY();"),
+                ("super.extractRenderState(g, mouseX, mouseY, delta);", "super.extractRenderState(g);"),
+            )
+            for old, new in edits:
+                if text.count(old) != 1:
+                    raise ValueError(f"26.4 screen adapter no longer matches: {old}")
+                text = text.replace(old, new)
+            target_screen = work / screen.name
+            target_screen.write_text(text, encoding="utf-8")
+            sources[sources.index(screen)] = target_screen
         if sources:
             # Use a javac argfile to avoid Windows command-line limits.
             argfile = work / "javac.args"
             argv = [*flags, "-cp", cp, "-d", classes, *sources]
             argfile.write_text("\n".join('"' + str(a).replace('\\', '/') + '"' for a in argv), encoding="utf-8")
             run("javac", "@" + str(argfile))
-        run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), cp)),
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), str(RES), cp)),
             ROOT / "src/test/java/b23/mmp/AppearanceTest.java")
         run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), cp)),
             ROOT / "src/test/java/b23/mmp/client/PreviewRotationTest.java")
@@ -75,8 +99,10 @@ def main():
             ROOT / "src/test/java/b23/mmp/client/CatalogLabelTest.java")
         run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
             ROOT / "src/test/java/b23/mmp/client/PreviewOutfitTest.java")
-        run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), cp)),
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), str(RES), cp)),
             ROOT / "src/test/java/b23/mmp/client/PreviewEquipmentTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), str(RES), cp)),
+            ROOT / "src/test/java/b23/mmp/mixin/ItemModelResolverTest.java")
         run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
             ROOT / "src/test/java/b23/mmp/client/CatalogSearchTest.java")
         if args.test_only:
@@ -85,23 +111,36 @@ def main():
             ("client.Options", "load", "()V"),
             ("client.Minecraft", "handleKeybinds", "()V"),
             ("client.renderer.item.ItemModelResolver", "appendItemLayers", "(Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/ItemOwner;I)V"),
-            ("client.renderer.entity.LivingEntityRenderer", "extractRenderState", "(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V"),
+            ("client.renderer.entity.player.AvatarRenderer", "extractRenderState", "(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V"),
             ("client.renderer.entity.layers.HumanoidArmorLayer", "renderArmorPiece", "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"),
             ("server.packs.resources.ReloadableResourceManager", "createReload", "(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;"),
         ):
             sig = run("javap", "-p", "-s", "-classpath", game, "net.minecraft." + owner,
                       capture_output=True, text=True, encoding="utf-8").stdout
             assert re.search(r"\b" + method + r"\([^\n]*\);\s+descriptor: " + re.escape(desc), sig), (owner, method)
+        owner = "net.minecraft.client.renderer.item.ItemStackRenderState"
+        sig = run("javap", "-p", "-s", "-classpath", game, owner,
+                  capture_output=True, text=True, encoding="utf-8").stdout
+        for field, desc in (("activeLayerCount", "I"), ("animated", "Z"),
+                            ("displayContext", "Lnet/minecraft/world/item/ItemDisplayContext;")):
+            assert re.search(r"\b" + field + r";\s+descriptor: " + re.escape(desc) + r"\s", sig), (owner, field)
         mod = json.loads((RES / "fabric.mod.json").read_text(encoding="utf-8"))
         mixin_file, = mod["mixins"]
         mixins = json.loads((RES / mixin_file).read_text(encoding="utf-8"))
         assert mod["id"] == "b23_mmp" and mod["environment"] == "client"
         assert mod["depends"] == {"minecraft": "26.3", "fabricloader": ">=0.20.1", "java": ">=25"}
         assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", mod["version"])
-        jar = work / ("b23-mtp-" + mod["version"] + ".jar")
-        run("jar", "--create", "--file", jar, "-C", classes, ".", "-C", RES, ".")
+        mod["depends"]["minecraft"] = args.minecraft
+        name = "b23-mtp-" + mod["version"] + ("+mc" + args.minecraft) + ".jar"
+        jar = work / name
+        import shutil
+        resources = work / "resources"
+        shutil.copytree(RES, resources)
+        (resources / "fabric.mod.json").write_text(json.dumps(mod, indent=2) + "\n", encoding="utf-8")
+        run("jar", "--create", "--file", jar, "-C", classes, ".", "-C", resources, ".")
         with ZipFile(jar) as archive:
             names = set(archive.namelist())
+            assert json.loads(archive.read("fabric.mod.json")) == mod
             required = {mixins["package"].replace(".", "/") + "/" + x + ".class" for x in mixins["client"]}
             required |= {"META-INF/licenses/Trickster-MIT.txt", "META-INF/licenses/FarmersDelight-MIT.txt", "pack.mcmeta",
                          "b23/mmp/client/MaterialCatalogScreen.class", "b23/mmp/client/CatalogKey.class"}
@@ -139,7 +178,7 @@ def main():
             definitions = {name.removeprefix(base + "items/more_hats/").removesuffix(".json")
                            for name in names if name.startswith(base + "items/more_hats/") and name.endswith(".json")}
             registry = (ROOT / "src/main/java/b23/mmp/Appearance.java").read_text(encoding="utf-8")
-            mapped = set(re.findall(r'MH_[A-Z0-9_]+\("more_hats/([a-z0-9_]+)"', registry))
+            mapped = set(re.findall(r'new Material\("more_hats/([a-z0-9_]+)"', registry))
             assert len(definitions) == 76 and definitions == mapped
             pngs = set()
             for model_id in definitions:
@@ -159,6 +198,58 @@ def main():
             assert {name.removesuffix(".mcmeta") for name in names if name.startswith(base + "textures/item/more_hats/")
                     and name.endswith(".png.mcmeta")} == {f"{base}textures/item/more_hats/{n}.png"
                     for n in ("cigarette", "trashlid", "maniacmask", "tv")}
+            manifest = "b23_mmp/moredeco.jsonl"
+            required |= {manifest, "META-INF/licenses/MoreDeco-NOTICE.txt", "META-INF/licenses/CC-BY-4.0.txt"}
+            deco = [json.loads(line) for line in archive.read(manifest).splitlines()]
+            assert len(deco) == 143 and sum(len(row["names"]) for row in deco) == 288
+            assert all(set(row) == {"id", "carrier", "names"} and row["carrier"] == "diamond_helmet"
+                       and re.fullmatch(r"moredeco/carved_pumpkin_[a-z0-9_-]+", row["id"]) for row in deco)
+            reachable = {f"{base}items/{row['id']}.json" for row in deco}
+            assert len(reachable) == len(deco)
+
+            def collect_model(ref):
+                assert ref.startswith("b23_mmp:item/moredeco/"), ref
+                path = base + "models/" + ref.removeprefix("b23_mmp:") + ".json"
+                if path in reachable:
+                    return
+                reachable.add(path)
+                model = json.loads(archive.read(path))
+                textures = model.get("textures", {})
+                for slot in {"particle", *(face["texture"].removeprefix("#")
+                        for element in model.get("elements", []) for face in element["faces"].values()
+                        if face["texture"].startswith("#"))}:
+                    ref = "#" + slot
+                    seen = set()
+                    while ref.startswith("#"):
+                        key = ref[1:]
+                        assert key in textures and key not in seen, (path, slot, key)
+                        seen.add(key)
+                        ref = textures[key]
+                if model.get("parent", "").startswith("b23_mmp:"):
+                    collect_model(model["parent"])
+                for texture in model.get("textures", {}).values():
+                    if texture.startswith("b23_mmp:"):
+                        png = base + "textures/" + texture.removeprefix("b23_mmp:") + ".png"
+                        assert archive.read(png).startswith(b"\x89PNG\r\n\x1a\n"), png
+                        reachable.add(png)
+                        if png + ".mcmeta" in names:
+                            reachable.add(png + ".mcmeta")
+
+            for row in deco:
+                item = json.loads(archive.read(f"{base}items/{row['id']}.json"))["model"]
+                if item["type"] == "minecraft:model":
+                    head = item
+                    collect_model(item["model"])
+                else:
+                    assert item["type"] == "minecraft:select" and item["property"] == "minecraft:display_context"
+                    head = next(c["model"] for c in item["cases"] if "head" in c["when"])
+                    for branch in [item["fallback"], *(c["model"] for c in item["cases"])]:
+                        collect_model(branch["model"])
+                model = json.loads(archive.read(base + "models/" + head["model"].removeprefix("b23_mmp:") + ".json"))
+                assert model.get("display", {}).get("head"), row["id"]
+            actual_deco = {name for name in names if not name.endswith("/") and any(
+                name.startswith(base + prefix + "/moredeco/") for prefix in ("items", "models/item", "textures/item"))}
+            assert actual_deco == reachable, (actual_deco - reachable, reachable - actual_deco)
             assert required <= names and archive.testzip() is None, required - names
             assert not any(n.endswith(("Test.class", ".jar")) or n.startswith("assets/minecraft/") for n in names)
         dest = out / "libs" / jar.name

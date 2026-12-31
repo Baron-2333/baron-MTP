@@ -1,6 +1,6 @@
 # B23-MTP · Model Texture Porting
 
-Minecraft Java 26.3 / Fabric Loader 0.20.1+ / Java 25。纯客户端，无需 Fabric API 或原素材模组。
+Minecraft Java 26.3、26.4、26.4.1 / Fabric Loader 0.20.1+ / Java 25。纯客户端，无需 Fabric API 或原素材模组。
 
 - 铁砧将钻石或下界合金头盔改名为 `女巫帽`：铁砧输出、背包、手持、掉落时显示 Trickster 的立体帽，戴上后也显示该帽子。
 - 铁砧将铁剑改名为 `铁刀`：铁砧输出、背包、第一／第三人称手持、掉落时显示 Farmer’s Delight 的铁刀。
@@ -8,7 +8,7 @@ Minecraft Java 26.3 / Fabric Loader 0.20.1+ / Java 25。纯客户端，无需 Fa
 - 进世界按默认 `F7` 打开材质图鉴，点选材质看自己皮肤的 3D 穿戴或手持预览。可在 `选项 → 控制 → 按键绑定 → 杂项` 修改快捷键。预览区左键拖动左右旋转、右键拖动绕躯干中心上下旋转；鼠标移到预览区滚轮缩放（25%–250%）；点击「复位」恢复正面和默认大小。点击「复制名称」后，到铁砧按 `Ctrl+V` 粘贴。头部、胸部、腿部、脚部、手持各有分页；预览保留玩家的实际装备，只替换选中的部位；「随机装扮」只在当前页抽一项，不累加其他部位。预览不改背包或实际装备。
 - 名称精确匹配。只在实际显示替代模型时隐藏附魔闪光与盔甲纹饰，原物品的组件、附魔效果和纹饰数据不变；未换模物品仍按原版显示。
 
-将 `build/libs/b23-mtp-0.4.5.jar` 放进 26.3 Fabric 实例的 `mods` 目录，只保留一个版本。进单人测试世界用铁砧分别改名，查看输出槽、背包和地面掉落；按 F5 看穿戴并换回未改名头盔。打开图鉴切换两项，确认预览关闭后装备没变。
+从 Release 选择与游戏版本完全对应的 `b23-mtp-1.0.0+mc<游戏版本>.jar` 放进 Fabric 实例的 `mods` 目录，只保留一个版本。进单人测试世界用铁砧分别改名，查看输出槽、背包和地面掉落；按 F5 看穿戴并换回未改名头盔。打开图鉴切换两项，确认预览关闭后装备没变。
 
 ## 离线构建
 
@@ -16,9 +16,11 @@ Minecraft Java 26.3 / Fabric Loader 0.20.1+ / Java 25。纯客户端，无需 Fa
 python -B build.py --jdk 'C:\path\to\jdk-25' --meta 'D:\modrinth\meta'
 ```
 
-使用 Modrinth 已缓存的 26.3 / Fabric 0.20.1 游戏和库；构建运行原版 `ItemStack` 测试并校验 Mixin 签名和资源。无需联网。
+可加 `--minecraft 26.3`、`--minecraft 26.4` 或 `--minecraft 26.4.1`（默认 26.3）。使用 Modrinth 已缓存的对应游戏版本和 Fabric Loader 0.20.1 库；构建运行原版 `ItemStack` 测试并校验 Mixin 签名和资源。无需联网。
 
 ## 素材来源
+
+- [MoreDeco 2.1](https://modrinth.com/resourcepack/moredeco/version/vpegr9XD)：Webber / _Webber_3，CC BY 4.0。只收录 143 款可穿戴头饰，支持原包英文、俄文精确改名，用钻石或下界合金头盔。不包含卡牌、手持物、家具或任何原版覆盖。来源与改动见 `MoreDeco-NOTICE.txt`。
 
 - [Artifacts](https://github.com/ochotonida/artifacts/tree/4b67278df94e4d3669119f1abb24a1c3a758afe1)：仅移植点名的 9 件外观。`跃兔鞋`（Bunny Hoppers）用钻石或下界合金靴子；`通气管`、`夜视仪`、`塑料饮水帽`、`新型饮水帽`、`村民草帽`、`迷信之帽`、`钓鱼佬帽`、`牛仔帽`用钻石或下界合金头盔。MIT，原贴图与相关穿戴网格，见 `Artifacts-NOTICE.txt`；中英文铁砧名均可触发，英文区分大小写；旧名 `新颖饮水帽` 仍可用。不引入饰品栏或特殊能力。
 

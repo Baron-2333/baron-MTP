@@ -6,7 +6,8 @@
     "ReloadableResourceManagerMixin",
     "ModelManagerMixin",
     "ItemModelResolverMixin",
-    "LivingEntityRendererMixin",
+    "ItemStackRenderStateAccessor",
+    "AvatarRendererMixin",
     "HumanoidArmorLayerMixin",
     "OptionsMixin",
     "CatalogKeybindMixin"

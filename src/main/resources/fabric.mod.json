@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "b23_mmp",
-  "version": "0.4.5",
+  "version": "1.0.0",
   "name": "B23-MTP",
   "description": "Model Texture Porting \u2014 client-side appearance swaps from exact anvil names.",
   "environment": "client",

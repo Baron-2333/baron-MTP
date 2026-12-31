@@ -16,7 +16,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +39,7 @@ public final class MaterialCatalogScreen extends Screen {
     private List<CatalogGroups.Row> matches;
     private String query = "";
     private int scrollOffset;
-    private final ItemStack[] samples = new ItemStack[MATERIALS.length];
+    private final java.util.Map<Material, ItemStack> samples = new java.util.IdentityHashMap<>();
     private CatalogLayout layout;
     private boolean chinese;
     private final PreviewRotation rotation = new PreviewRotation();
@@ -61,11 +60,13 @@ public final class MaterialCatalogScreen extends Screen {
                     switch (material.category()) {
                         case HEAD -> "钻石头盔 Diamond Helmet 下界合金头盔 Netherite Helmet";
                         case FEET -> "钻石靴子 Diamond Boots 下界合金靴子 Netherite Boots";
-                        case HAND -> "铁剑 Iron Sword";
+                        case HAND -> material == Material.IRON_KNIFE ? "铁剑 Iron Sword"
+                                : material.baseItemLabel().getString() + " " + material.baseItem().getDescriptionId().replace('_', ' ');
                         default -> material.baseItemLabel().getString();
-                    }, material.englishName)).toList());
+                    }, material.englishName.isEmpty() ? material.anvilName : material.englishName, material.anvilNames())).toList());
             categoryGroups.put(key, new CatalogGroups(list.stream().map(material -> material.source).toList(),
-                    list.stream().map(material -> material.anvilName).toList()));
+                    list.stream().map(material -> material.anvilName).toList(),
+                    list.stream().map(material -> material.model.getPath()).toList()));
         }
         outfit = new PreviewOutfit<>(options);
         groups = categoryGroups.get(category);
@@ -157,9 +158,7 @@ public final class MaterialCatalogScreen extends Screen {
     private int indexOfRow(int slot) { return scrollOffset + slot; }
 
     private ItemStack sample(Material material) {
-        int index = material.ordinal();
-        if (samples[index] == null) samples[index] = material.previewStack();
-        return samples[index];
+        return samples.computeIfAbsent(material, Material::previewStack);
     }
 
     private void selectVisible(int slot) {
@@ -193,7 +192,7 @@ public final class MaterialCatalogScreen extends Screen {
             var entry = listedRows().get(index);
             if (entry.group()) {
                 row.groupArrow = entry.expanded() ? 1 : -1;
-                String name = chinese && entry.depth() == 1 ? CatalogSearch.styleTitle(entry.label()) : entry.label();
+                String name = entry.depth() == 1 ? CatalogGroups.heading(entry.label(), chinese) : entry.label();
                 Component title = entry.colorCount() == 0 ? Component.literal(name)
                         : Component.translatable("screen.b23_mmp.color_group", entry.colorCount(), name);
                 var status = Component.translatable(entry.expanded() ? "screen.b23_mmp.expanded" : "screen.b23_mmp.collapsed", title);
@@ -202,7 +201,7 @@ public final class MaterialCatalogScreen extends Screen {
             } else {
                 row.groupArrow = 0;
                 Material material = materialAt(entry);
-                String name = chinese ? material.anvilName : material.englishName;
+                String name = chinese || material.englishName.isEmpty() ? material.anvilName : material.englishName;
                 String preferred = (entry.depth() == 2 ? "· " : "") + name;
                 String compact = matches == null ? groups.compactLabel(index, scrollOffset, name) : name;
                 row.updateLabel(Component.literal(name), preferred, compact);
@@ -375,11 +374,12 @@ public final class MaterialCatalogScreen extends Screen {
         if (!(renderer.createRenderState(player, 1.0f) instanceof AvatarRenderState state)) return;
         if (selected != null && selected.armorMesh()) {
             if (ArtifactWearables.available(selected)) PreviewEquipment.applyWearable(state, selected.category(), sample(selected));
-        } else if (selected != null && !(minecraft.getModelManager().getItemModel(selected.model) instanceof MissingItemModel)) {
+        } else if (selected != null) {
             var sample = sample(selected);
             var models = minecraft.getItemModelResolver();
             if (!PreviewEquipment.apply(state, selected.category(), sample,
-                    (render, context) -> models.updateForLiving(render, sample, context, player))) {
+                    (render, context) -> ReplacementModels.appendForLiving(render, sample, context, player,
+                            models, minecraft.getModelManager()))) {
                 // If a dynamic model changes between the probe and application, discard the touched GUI state.
                 if (!(renderer.createRenderState(player, 1.0f) instanceof AvatarRenderState baseline)) return;
                 state = baseline;

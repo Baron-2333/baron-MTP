@@ -1,6 +1,5 @@
 package b23.mmp.mixin;
 
-import b23.mmp.Appearance;
 import b23.mmp.client.artifacts.ArtifactWearables;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -11,7 +10,6 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,11 +27,6 @@ abstract class HumanoidArmorLayerMixin extends RenderLayer<HumanoidRenderState, 
                                           EquipmentSlot slot, int light, HumanoidRenderState state, CallbackInfo ci) {
         if (!(state instanceof AvatarRenderState avatar) || avatar.isSpectator) return;
         var wearable = ArtifactWearables.match(stack, slot);
-        if (wearable != null && ArtifactWearables.submit(wearable, getParentModel(), state, pose, collector, light)) {
-            ci.cancel();
-            return;
-        }
-        if (slot == EquipmentSlot.HEAD && !state.headItem.isEmpty()
-                && Appearance.modelFor(stack, ItemDisplayContext.HEAD) != null) ci.cancel();
+        if (wearable != null && ArtifactWearables.submit(wearable, getParentModel(), state, pose, collector, light)) ci.cancel();
     }
 }

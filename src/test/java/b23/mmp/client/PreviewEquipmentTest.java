@@ -4,7 +4,7 @@ import b23.mmp.Appearance.Category;
 import b23.mmp.Appearance.Material;
 import b23.mmp.client.artifacts.ArtifactWearables;
 import net.minecraft.world.entity.EquipmentSlot;
-import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -30,8 +30,6 @@ class PreviewEquipmentTest {
             if (!holder.areComponentsBound()) holder.bindComponents(DataComponentMap.builder()
                     .set(DataComponents.MAX_STACK_SIZE, 1).build());
         }
-        var apply = Class.forName("b23.mmp.client.PreviewEquipment").getMethod("apply", AvatarRenderState.class,
-                Category.class, ItemStack.class, BiConsumer.class);
         var helmet = new ItemStack(Items.DIAMOND_HELMET);
         var chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
         var legs = new ItemStack(Items.DIAMOND_LEGGINGS);
@@ -57,34 +55,38 @@ class PreviewEquipmentTest {
             var mainState = state.getMainHandItemState();
             var handContext = arm == HumanoidArm.LEFT ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
             state.headItem.newLayer();
-            BiConsumer<ItemStackRenderState, ItemDisplayContext> noLayers = (render, context) -> { };
-            apply.invoke(null, state, Category.HEAD, hat, noLayers);
-            boolean keptHead = !state.headItem.isEmpty() && state.headEquipment == helmet;
-            if (state.headItem.isEmpty()) state.headItem.newLayer();
             state.useItemHand = InteractionHand.MAIN_HAND;
             state.heldOnHead.newLayer();
-            apply.invoke(null, state, Category.HAND, knife, noLayers);
-            boolean keptHand = state.getMainHandItemStack() == sword && !mainState.isEmpty()
-                    && state.isUsingItem && !state.heldOnHead.isEmpty();
-            check(keptHead && keptHand, "empty replacement must keep head=" + keptHead + ", hand=" + keptHand);
+            for (boolean vanillaRendered : new boolean[]{false, true}) {
+                BiPredicate<ItemStackRenderState, ItemDisplayContext> noReplacement = (render, context) -> {
+                    if (vanillaRendered) render.newLayer();
+                    return false;
+                };
+                check(PreviewEquipment.apply(state, Category.HEAD, hat, noReplacement)
+                        && PreviewEquipment.apply(state, Category.HAND, knife, noReplacement), "Missing replacements do not touch preview");
+                check(state.headEquipment == helmet && !state.headItem.isEmpty() && state.getMainHandItemStack() == sword
+                        && !mainState.isEmpty() && state.isUsingItem && !state.heldOnHead.isEmpty(), "Vanilla fallback must not replace preview equipment");
+            }
             state.useItemHand = InteractionHand.OFF_HAND;
             state.heldOnHead.clear();
-            BiConsumer<ItemStackRenderState, ItemDisplayContext> headModel = (render, context) -> {
+            BiPredicate<ItemStackRenderState, ItemDisplayContext> headModel = (render, context) -> {
                 check(context == ItemDisplayContext.HEAD && render.isEmpty(), "clear only the old head model");
                 render.newLayer();
+                return true;
             };
-            apply.invoke(null, state, Category.HEAD, hat, headModel);
+            check(PreviewEquipment.apply(state, Category.HEAD, hat, headModel), "hat should apply");
             check(state.headEquipment.isEmpty() && !state.headItem.isEmpty(), "hat replaces diamond helmet render");
             check(state.chestEquipment == chest && state.legsEquipment == legs && state.feetEquipment == feet,
                     "hat leaves the other three real armor pieces intact");
             check(state.getMainHandItemStack() == sword && !mainState.isEmpty() && !offState.isEmpty() && state.isUsingItem,
                     "hat leaves real main/off-hand renders and use untouched");
             state.headEquipment = helmet;
-            BiConsumer<ItemStackRenderState, ItemDisplayContext> handModel = (render, context) -> {
+            BiPredicate<ItemStackRenderState, ItemDisplayContext> handModel = (render, context) -> {
                 check(render != offState && context == handContext && render.isEmpty(), "probe and replace only the correct main arm");
                 render.newLayer();
+                return true;
             };
-            apply.invoke(null, state, Category.HAND, knife, handModel);
+            check(PreviewEquipment.apply(state, Category.HAND, knife, handModel), "knife should apply");
             check(state.getMainHandItemStack() == knife && state.getArmPose(arm) == ArmPose.ITEM && !offState.isEmpty(),
                     "knife replaces only the main hand");
             check(state.getArmPose(arm) == ArmPose.ITEM && state.isUsingItem
@@ -94,7 +96,7 @@ class PreviewEquipmentTest {
                     && state.feetEquipment == feet, "hand preview preserves full diamond armor");
             state.useItemHand = InteractionHand.MAIN_HAND;
             state.heldOnHead.newLayer();
-            apply.invoke(null, state, Category.HAND, knife, handModel);
+            check(PreviewEquipment.apply(state, Category.HAND, knife, handModel), "knife should apply when using main hand");
             check(!state.isUsingItem && state.heldOnHead.isEmpty(), "replacing an active main-hand item clears its use pose");
         }
         var wearableState = new AvatarRenderState();

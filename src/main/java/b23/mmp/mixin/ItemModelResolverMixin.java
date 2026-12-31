@@ -1,13 +1,9 @@
 package b23.mmp.mixin;
 
-import b23.mmp.Appearance;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.ItemModel;
+import b23.mmp.client.ReplacementModels;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -26,12 +22,7 @@ abstract class ItemModelResolverMixin {
     @Inject(method = "appendItemLayers", at = @At("HEAD"), cancellable = true)
     private void b23mmp$useAppearance(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context,
                                       Level level, ItemOwner owner, int seed, CallbackInfo ci) {
-        Identifier replacement = Appearance.modelForOwner(stack, context, owner == null ? null : owner.getClass());
-        if (replacement == null) return;
-        ItemModel model = modelManager.getItemModel(replacement);
-        if (model instanceof MissingItemModel) return;
-        model.update(state, Appearance.replacementRenderStack(stack), (ItemModelResolver)(Object)this, context,
-                     level instanceof ClientLevel client ? client : null, owner, seed);
-        ci.cancel();
+        if (ReplacementModels.append(state, stack, context, level, owner, seed,
+                (ItemModelResolver)(Object)this, modelManager)) ci.cancel();
     }
 }

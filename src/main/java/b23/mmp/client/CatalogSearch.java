@@ -13,6 +13,27 @@ public final class CatalogSearch {
     private static final Pattern SPACES = Pattern.compile("[\\p{javaWhitespace}\\p{Z}]+");
     private static final Map<String, String> STYLES = Map.ofEntries(
             Map.entry("archedcrown", "弧形皇冠"),
+            Map.entry("convolvulus", "牵牛花"),
+            Map.entry("coolblacksunglasses", "黑色墨镜"),
+            Map.entry("movieglasses", "电影眼镜"),
+            Map.entry("sexysunglasses", "时尚墨镜"),
+            Map.entry("coppermonocle", "铜质单片眼镜"),
+            Map.entry("goldmonocle", "金质单片眼镜"),
+            Map.entry("greenglassespurpose", "绿色眼镜"),
+            Map.entry("simplifiedmonocle", "简式单片眼镜"),
+            Map.entry("tophats", "高礼帽"),
+            Map.entry("bluemask", "蓝色面具"),
+            Map.entry("gradientmask", "渐变面具"),
+            Map.entry("lutattomask", "Lutatto 面具"),
+            Map.entry("bagonthehead", "纸袋头套"),
+            Map.entry("captain'stricorn", "船长三角帽"),
+            Map.entry("winterscarves", "冬季围巾"),
+            Map.entry("boyarsky'shat", "博亚尔斯基帽"),
+            Map.entry("underwatermask", "潜水面罩"),
+            Map.entry("armband", "臂带"),
+            Map.entry("winterhat", "冬帽"),
+            Map.entry("waves", "波纹"),
+            Map.entry("fruitshoot", "射苹果"),
             Map.entry("banana", "香蕉"),
             Map.entry("beanie", "针织帽 毛线帽"),
             Map.entry("bunnymask", "兔子面具"),
@@ -62,6 +83,7 @@ public final class CatalogSearch {
             Map.entry("dark", "深色"),
             Map.entry("orange", "橙色"));
     private static final String READINGS = "跃yue饮yin迷mi信xin钓diao佬lao靴xue塑su料liao新xin颖ying型xing夜ye仪yi村cun民min之zhi下xia界jie合he丑chou乐le事shi交jiao人ren仔zai光guang兔tu具ju农nong冠guan刀dao剑jian厨chu哥ge围wei圣sheng圾ji垃la墨mo士shi大da太tai夫fu头tou夹jia女nv子zi宽kuan小xiao工gong巫wu巾jin师shi帽mao幽you弧hu形xing怪guai恶e护hu搞gao机ji桃tao桶tong棒bang棕zong橙cheng檐yan毛mao水shui深shen潜qian灰hui灵ling烟yan热re牛niu狗gou狼lang王wang环huan球qiu电dian疯feng白bai皇huang盔kui盖gai眼yan矮ai石shi矿kuang礼li粉fen紫zi红hong线xian织zhi绿lv罩zhao耳er胡hu舌she色se草cao蓝lan蕉jiao西xi视shi角jiao诞dan路lu通tong金jin针zhen钻zuan铁tie银yin锋feng锥zhui镜jing阳yang雷lei面mian香xiang骑qi高gao魔mo鸭ya鹿lu黄huang黑hei鼻bi";
+    private static final String HEADING_READINGS = "三san亚ya冬dong单dan博bo变bian基ji套tao季ji射she尔er尚shang带dai影ying式shi斯si时shi果guo波bo渐jian片pian牵qian简jian纸zhi纹wen臂bi花hua船chuan苹ping袋dai质zhi铜tong长zhang";
     private static final Map<Integer, String> PINYIN = readings();
     private final List<String> fields;
 
@@ -70,7 +92,15 @@ public final class CatalogSearch {
     }
 
     public CatalogSearch(String id, String exact, String source, String carrierNames, String displayName) {
+        this(id, exact, source, carrierNames, displayName, List.of());
+    }
+
+    public CatalogSearch(String id, String exact, String source, String carrierNames, String displayName, List<String> aliases) {
         var terms = new ArrayList<>(List.of(id, id.replace('_', ' '), exact, source, carrierNames, displayName));
+        terms.addAll(aliases);
+        String family = CatalogGroups.styleFor(source, exact, id).title();
+        terms.add(CatalogGroups.heading(family, false));
+        terms.add(CatalogGroups.heading(family, true));
         if (id.equals("artifacts/plastic_drinking_hat") || id.equals("artifacts/novelty_drinking_hat")) terms.add("饮水帽");
         if (id.equals("artifacts/novelty_drinking_hat")) terms.add("新颖饮水帽");
         if (id.equals("witch_hat")) terms.add("Witch Hat");
@@ -135,12 +165,13 @@ public final class CatalogSearch {
 
     private static Map<Integer, String> readings() {
         var out = new HashMap<Integer, String>();
-        for (int i = 0; i < READINGS.length();) {
-            int cp = READINGS.codePointAt(i);
+        String readings = READINGS + HEADING_READINGS;
+        for (int i = 0; i < readings.length();) {
+            int cp = readings.codePointAt(i);
             i += Character.charCount(cp);
             int start = i;
-            while (i < READINGS.length() && READINGS.charAt(i) < 128) i++;
-            out.put(cp, READINGS.substring(start, i));
+            while (i < readings.length() && readings.charAt(i) < 128) i++;
+            out.put(cp, readings.substring(start, i));
         }
         return Map.copyOf(out);
     }
