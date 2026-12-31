@@ -1,0 +1,6 @@
+/build/
+/.tmp/
+/.cache/
+/logs/
+__pycache__/
+*.jar

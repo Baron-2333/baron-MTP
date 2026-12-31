@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "b23_mmp",
+  "version": "0.1.0",
+  "name": "B23-MMP",
+  "description": "Model Material Porting \u2014 client-side appearance swaps from exact anvil names.",
+  "environment": "client",
+  "mixins": [
+    "b23_mmp.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "26.3",
+    "fabricloader": ">=0.20.1",
+    "java": ">=25"
+  }
+}

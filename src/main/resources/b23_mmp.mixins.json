@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "b23.mmp.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ReloadableResourceManagerMixin",
+    "ModelManagerMixin",
+    "ItemModelResolverMixin",
+    "LivingEntityRendererMixin",
+    "HumanoidArmorLayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
