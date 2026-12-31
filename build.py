@@ -75,6 +75,10 @@ def main():
             ROOT / "src/test/java/b23/mmp/client/CatalogLabelTest.java")
         run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
             ROOT / "src/test/java/b23/mmp/client/PreviewOutfitTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), cp)),
+            ROOT / "src/test/java/b23/mmp/client/PreviewEquipmentTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
+            ROOT / "src/test/java/b23/mmp/client/CatalogSearchTest.java")
         if args.test_only:
             return
         for owner, method, desc in (
@@ -94,7 +98,7 @@ def main():
         assert mod["id"] == "b23_mmp" and mod["environment"] == "client"
         assert mod["depends"] == {"minecraft": "26.3", "fabricloader": ">=0.20.1", "java": ">=25"}
         assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", mod["version"])
-        jar = work / ("b23-mmp-" + mod["version"] + ".jar")
+        jar = work / ("b23-mtp-" + mod["version"] + ".jar")
         run("jar", "--create", "--file", jar, "-C", classes, ".", "-C", RES, ".")
         with ZipFile(jar) as archive:
             names = set(archive.namelist())
@@ -106,8 +110,9 @@ def main():
                 assert {"key.b23_mmp.open_catalog", "screen.b23_mmp.catalog", "screen.b23_mmp.drag_hint", "screen.b23_mmp.zoom_hint",
                         "button.b23_mmp.copy_name", "button.b23_mmp.name_copied", "button.b23_mmp.reset_view",
                         "button.b23_mmp.copy_short", "button.b23_mmp.reset_short",
-                        "button.b23_mmp.previous_page", "button.b23_mmp.next_page",
-                        "screen.b23_mmp.base_item", "screen.b23_mmp.anvil_name", "screen.b23_mmp.empty_slot",
+                        "screen.b23_mmp.search", "screen.b23_mmp.no_matches",
+                        "screen.b23_mmp.expanded", "screen.b23_mmp.collapsed", "screen.b23_mmp.color_group",
+                        "screen.b23_mmp.base_item", "screen.b23_mmp.either_carrier", "screen.b23_mmp.anvil_name", "screen.b23_mmp.empty_slot",
                         "slot.b23_mmp.head", "slot.b23_mmp.chest", "slot.b23_mmp.legs", "slot.b23_mmp.feet",
                         "slot.b23_mmp.hand", "button.b23_mmp.random_outfit"} == lang.keys()
             for asset in ("witch_hat", "iron_knife"):

@@ -18,11 +18,11 @@ abstract class ModelManagerMixin {
         int available = 0;
         for (var material : catalog) {
             if (models.getItemModel(material.model) instanceof MissingItemModel) {
-                LogUtils.getLogger().warn("[B23-MMP] Missing appearance: {}", material.model);
+                LogUtils.getLogger().warn("[B23-MTP] Missing appearance: {}", material.model);
             } else {
                 available++;
             }
         }
-        LogUtils.getLogger().info("[B23-MMP] Baked {} / {} appearance models", available, catalog.length);
+        LogUtils.getLogger().info("[B23-MTP] Baked {} / {} appearance models", available, catalog.length);
     }
 }

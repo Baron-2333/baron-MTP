@@ -10,16 +10,14 @@ import java.util.Arrays;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Quaternionf;
 import net.minecraft.world.phys.Vec3;
@@ -37,9 +35,10 @@ public final class MaterialCatalogScreen extends Screen {
     private CatalogGroups groups;
     private Material selected;
     private CatalogRow[] rows;
-    private Button previousPage;
-    private Button nextPage;
-    private int page;
+    private final EnumMap<Category, List<CatalogSearch>> searchIndex = new EnumMap<>(Category.class);
+    private List<CatalogGroups.Row> matches;
+    private String query = "";
+    private int scrollOffset;
     private final ItemStack[] samples = new ItemStack[MATERIALS.length];
     private CatalogLayout layout;
     private boolean chinese;
@@ -56,11 +55,13 @@ public final class MaterialCatalogScreen extends Screen {
         for (Category key : CATEGORIES) {
             var list = Arrays.stream(MATERIALS).filter(material -> material.category() == key).toList();
             options.put(key, list);
+            searchIndex.put(key, list.stream().map(material -> new CatalogSearch(material.model.getPath(),
+                    material.anvilName, material.source,
+                    material.headwear() ? "钻石头盔 Diamond Helmet 下界合金头盔 Netherite Helmet" : "铁剑 Iron Sword")).toList());
             categoryGroups.put(key, new CatalogGroups(list.stream().map(material -> material.source).toList(),
                     list.stream().map(material -> material.anvilName).toList()));
         }
         outfit = new PreviewOutfit<>(options);
-        outfit.select(Category.HEAD, MATERIALS[0]);
         groups = categoryGroups.get(category);
         selected = outfit.get(category);
     }
@@ -68,7 +69,7 @@ public final class MaterialCatalogScreen extends Screen {
     @Override protected void init() {
         chinese = minecraft.getLanguageManager().getSelected().startsWith("zh");
         layout = CatalogLayout.create(width, height);
-        page = Math.clamp(page, 0, pageCount() - 1);
+        scrollOffset = layout.scrollRows(scrollOffset, 0, listedRows().size());
         for (Category key : CATEGORIES) {
             var tab = addRenderableWidget(new CatalogRow(layout.tab(key.ordinal()), ignored -> switchCategory(key)));
             var text = Component.translatable("slot.b23_mmp." + key.name().toLowerCase(Locale.ROOT));
@@ -80,10 +81,14 @@ public final class MaterialCatalogScreen extends Screen {
             int index = slot;
             rows[slot] = addRenderableWidget(new CatalogRow(layout.row(slot), ignored -> selectVisible(index)));
         }
-        previousPage = addFooter(layout.previousPage(), Component.literal("‹"), ignored -> movePage(-1));
-        nextPage = addFooter(layout.nextPage(), Component.literal("›"), ignored -> movePage(1));
-        previousPage.setTooltip(Tooltip.create(Component.translatable("button.b23_mmp.previous_page")));
-        nextPage.setTooltip(Tooltip.create(Component.translatable("button.b23_mmp.next_page")));
+        var bounds = layout.search();
+        var searchLabel = Component.translatable("screen.b23_mmp.search");
+        var search = new EditBox(font, bounds.x(), bounds.y(), bounds.w(), bounds.h(), searchLabel);
+        search.setMaxLength(100);
+        search.setHint(searchLabel);
+        search.setValue(query);
+        search.setResponder(this::searchChanged);
+        addRenderableWidget(search);
         copyButton = addFooter(layout.copy(), copyLabel(), ignored -> copyName());
         copyButton.setTooltip(Tooltip.create(Component.translatable("button.b23_mmp.copy_name")));
         addFooter(layout.reset(), Component.translatable(layout.compact() ? "button.b23_mmp.reset_short" : "button.b23_mmp.reset_view"),
@@ -102,15 +107,16 @@ public final class MaterialCatalogScreen extends Screen {
         if (category == key) return;
         category = key;
         groups = categoryGroups.get(key);
-        selected = outfit.get(key);
-        page = 0;
+        outfit.clear();
+        selected = null;
+        scrollOffset = 0;
+        refreshMatches();
         clearCopyFeedback();
         updateRows();
     }
 
     private void randomizeOutfit() {
-        outfit.randomize(ThreadLocalRandom.current());
-        if (options.get(category).isEmpty()) switchCategory(Category.HEAD);
+        outfit.randomize(category, ThreadLocalRandom.current());
         selected = outfit.get(category);
         clearCopyFeedback();
         updateRows();
@@ -128,9 +134,21 @@ public final class MaterialCatalogScreen extends Screen {
         return Component.translatable(layout.compact() ? "button.b23_mmp.copy_short" : "button.b23_mmp.copy_name");
     }
 
-    private int pageCount() { return layout.pageCount(groups.visibleRows().size()); }
+    private List<CatalogGroups.Row> listedRows() { return matches == null ? groups.visibleRows() : matches; }
 
-    private int indexOfRow(int slot) { return layout.startIndex(page, groups.visibleRows().size()) + slot; }
+    private void refreshMatches() {
+        var index = searchIndex.get(category);
+        matches = CatalogSearch.normalize(query).isEmpty() ? null : groups.filter(i -> index.get(i).matches(query));
+    }
+
+    private void searchChanged(String value) {
+        query = value;
+        scrollOffset = 0;
+        refreshMatches();
+        updateRows();
+    }
+
+    private int indexOfRow(int slot) { return scrollOffset + slot; }
 
     private ItemStack sample(Material material) {
         int index = material.ordinal();
@@ -140,11 +158,11 @@ public final class MaterialCatalogScreen extends Screen {
 
     private void selectVisible(int slot) {
         int index = indexOfRow(slot);
-        if (index >= groups.visibleRows().size()) return;
-        var entry = groups.visibleRows().get(index);
+        if (index >= listedRows().size()) return;
+        var entry = listedRows().get(index);
         if (entry.group()) {
             groups.toggle(index);
-            page = Math.clamp(page, 0, pageCount() - 1);
+            scrollOffset = layout.scrollRows(scrollOffset, 0, listedRows().size());
         } else {
             selected = materialAt(entry);
             outfit.select(category, selected);
@@ -153,10 +171,10 @@ public final class MaterialCatalogScreen extends Screen {
         updateRows();
     }
 
-    private void movePage(int direction) {
-        int target = Math.clamp(page + direction, 0, pageCount() - 1);
-        if (target == page) return;
-        page = target;
+    private void scrollList(int delta) {
+        int target = layout.scrollRows(scrollOffset, delta, listedRows().size());
+        if (target == scrollOffset) return;
+        scrollOffset = target;
         updateRows();
     }
 
@@ -164,27 +182,29 @@ public final class MaterialCatalogScreen extends Screen {
         for (int slot = 0; slot < rows.length; slot++) {
             int index = indexOfRow(slot);
             CatalogRow row = rows[slot];
-            row.visible = row.active = index < groups.visibleRows().size();
+            row.visible = row.active = index < listedRows().size();
             if (!row.visible) continue;
-            var entry = groups.visibleRows().get(index);
+            var entry = listedRows().get(index);
             if (entry.group()) {
-                String text = entry.label() + " (" + entry.count() + ")";
-                String prefixed = (entry.expanded() ? "▾ " : "▸ ") + text;
-                row.updateLabel(Component.literal(prefixed), prefixed, (entry.expanded() ? "▾ " : "▸ ") + entry.label());
-                row.setTooltip(Tooltip.create(Component.literal(text)));
+                row.groupArrow = entry.expanded() ? 1 : -1;
+                String name = chinese && entry.depth() == 1 ? CatalogSearch.styleTitle(entry.label()) : entry.label();
+                Component title = entry.colorCount() == 0 ? Component.literal(name)
+                        : Component.translatable("screen.b23_mmp.color_group", entry.colorCount(), name);
+                var status = Component.translatable(entry.expanded() ? "screen.b23_mmp.expanded" : "screen.b23_mmp.collapsed", title);
+                row.updateLabel(status, title.getString(), title.getString());
+                row.setTooltip(Tooltip.create(status));
             } else {
+                row.groupArrow = 0;
                 Material material = materialAt(entry);
                 String name = chinese ? material.anvilName : material.englishName;
                 String preferred = (entry.depth() == 2 ? "· " : "") + name;
-                String compact = groups.compactLabel(index, indexOfRow(0), name);
+                String compact = matches == null ? groups.compactLabel(index, scrollOffset, name) : name;
                 row.updateLabel(Component.literal(name), preferred, compact);
                 row.setTooltip(Tooltip.create(Component.literal(material.source + " · " + material.anvilName)));
             }
         }
         for (Category key : CATEGORIES) tabs[key.ordinal()].selectedTab = key == category;
         copyButton.active = selected != null;
-        previousPage.active = page > 0;
-        nextPage.active = page + 1 < pageCount();
     }
 
     private void copyName() {
@@ -219,7 +239,7 @@ public final class MaterialCatalogScreen extends Screen {
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (rotation.scroll(vertical, inPreview(x, y))) return true;
         if (layout.listArea().contains(x, y) && Double.isFinite(vertical) && vertical != 0) {
-            movePage(vertical > 0 ? -1 : 1);
+            scrollList(vertical > 0 ? -1 : 1);
             return true;
         }
         return super.mouseScrolled(x, y, horizontal, vertical);
@@ -232,6 +252,7 @@ public final class MaterialCatalogScreen extends Screen {
 
     private final class CatalogRow extends Button {
         private boolean selectedTab;
+        private int groupArrow;
         private CatalogLabel.Fitted visibleLabel = new CatalogLabel.Fitted("", 1);
 
         CatalogRow(CatalogLayout.Box box, Button.OnPress onPress) {
@@ -240,14 +261,24 @@ public final class MaterialCatalogScreen extends Screen {
 
         void updateLabel(Component accessible, String preferred, String exact) {
             setMessage(accessible);
-            visibleLabel = CatalogLabel.fitComplete(preferred, exact, getWidth() - 6, font::width);
+            visibleLabel = CatalogLabel.fitComplete(preferred, exact, getWidth() - (groupArrow == 0 ? 6 : 16), font::width);
         }
 
         @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             extractDefaultSprite(g);
             if (selectedTab) g.fill(getX() + 2, getY() + getHeight() - 3, getX() + getWidth() - 2,
                     getY() + getHeight() - 1, 0xff8ac6ab);
-            drawFitted(g, visibleLabel, getX() + getWidth() / 2f, getY() + getHeight() / 2f, TEXT);
+            int middleY = getY() + getHeight() / 2;
+            if (groupArrow != 0) drawGroupArrow(g, getX() + 7, middleY, groupArrow > 0);
+            drawFitted(g, visibleLabel, getX() + getWidth() / 2f + (groupArrow == 0 ? 0 : 5), middleY, TEXT);
+        }
+    }
+
+    private void drawGroupArrow(GuiGraphicsExtractor g, int x, int y, boolean expanded) {
+        int color = expanded ? 0xffa7ffd4 : 0xfff1fbf7;
+        for (int i = 0; i < 5; i++) {
+            if (expanded) g.fill(x - 4 + i, y - 2 + i, x + 5 - i, y - 1 + i, color);
+            else g.fill(x - 2 + i, y - 4 + i, x - 1 + i, y + 5 - i, color);
         }
     }
 
@@ -275,29 +306,34 @@ public final class MaterialCatalogScreen extends Screen {
         g.fill(left, top, right, top + 2, 0xff8ac6ab);
         var preview = layout.preview();
         if (!layout.compact()) g.text(font, font.plainSubstrByWidth(title.getString(), layout.width() - 16), left + 8, top + 8, TEXT);
-        if (groups.visibleRows().isEmpty()) {
-            String empty = Component.translatable("screen.b23_mmp.empty_slot").getString();
+        if (listedRows().isEmpty()) {
+            String empty = Component.translatable(matches == null || options.get(category).isEmpty()
+                    ? "screen.b23_mmp.empty_slot" : "screen.b23_mmp.no_matches").getString();
             drawFitted(g, CatalogLabel.fitComplete(empty, empty, layout.sidebar() - 8, font::width),
                     left + layout.sidebar() / 2f, layout.row(0).y() + 9, MUTED);
         }
         for (int slot = 0; slot < rows.length; slot++) {
             int index = indexOfRow(slot);
-            if (index >= groups.visibleRows().size()) break;
-            var entry = groups.visibleRows().get(index);
+            if (index >= listedRows().size()) break;
+            var entry = listedRows().get(index);
             var row = layout.row(slot);
             int iconX = row.x() - 18;
             if (entry.group()) {
-                g.centeredText(font, Integer.toString(entry.count()), iconX + 8, row.y() + (row.h() - 9) / 2, MUTED);
+                if (entry.coverIndex() >= 0) {
+                    var cover = options.get(category).get(entry.coverIndex());
+                    g.item(sample(cover), iconX, row.y() + (row.h() - 16) / 2);
+                } else {
+                    g.centeredText(font, Integer.toString(entry.count()), iconX + 8, row.y() + (row.h() - 9) / 2, MUTED);
+                }
             } else {
                 Material material = materialAt(entry);
                 if (material == selected) g.fill(iconX - 1, row.y(), row.x() - 1, row.bottom(), 0xff39584e);
                 g.item(sample(material), iconX, row.y() + (row.h() - 16) / 2);
             }
         }
-        drawPageCounter(g);
         int cx = preview.x() + preview.w() / 2;
         if (selected != null) {
-            Component baseLabel = selected.baseItemLabel();
+            Component baseLabel = selected.carrierLabel();
             Component carrier = Component.translatable("screen.b23_mmp.base_item", baseLabel);
             var visibleCarrier = CatalogLabel.fitComplete(carrier.getString(), baseLabel.getString(), preview.w() - 2, font::width);
             drawFitted(g, visibleCarrier, cx, preview.y() - 15.5f, TEXT);
@@ -326,27 +362,21 @@ public final class MaterialCatalogScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
     }
 
-    private void drawPageCounter(GuiGraphicsExtractor g) {
-        var box = layout.pageCounter();
-        String label = (page + 1) + "/" + pageCount();
-        int labelWidth = font.width(label);
-        float scale = CatalogLayout.pageCounterScale(labelWidth, box.w());
-        var pose = g.pose();
-        pose.pushMatrix();
-        try {
-            pose.translate(box.x() + (box.w() - labelWidth * scale) / 2, box.y() + (box.h() - 9 * scale) / 2);
-            pose.scale(scale, scale);
-            g.text(font, label, 0, 0, MUTED, false);
-        } finally {
-            pose.popMatrix();
-        }
-    }
-
     private void extractPreview(GuiGraphicsExtractor g, LocalPlayer player,
                                 int x1, int y1, int x2, int y2) {
         // Make a fresh render state, never equip the real player or mutate the extracted live stacks.
         var renderer = minecraft.getEntityRenderDispatcher().getRenderer(player);
         if (!(renderer.createRenderState(player, 1.0f) instanceof AvatarRenderState state)) return;
+        if (selected != null && !(minecraft.getModelManager().getItemModel(selected.model) instanceof MissingItemModel)) {
+            var sample = sample(selected);
+            var models = minecraft.getItemModelResolver();
+            if (!PreviewEquipment.apply(state, selected.category(), sample,
+                    (render, context) -> models.updateForLiving(render, sample, context, player))) {
+                // If a dynamic model changes between the probe and application, discard the touched GUI state.
+                if (!(renderer.createRenderState(player, 1.0f) instanceof AvatarRenderState baseline)) return;
+                state = baseline;
+            }
+        }
         state.shadowPieces.clear();
         state.outlineColor = 0;
         state.nameTag = null;
@@ -366,9 +396,7 @@ public final class MaterialCatalogScreen extends Screen {
         state.fallFlyingTimeInTicks = 0;
         state.swimAmount = 0;
         state.walkAnimationSpeed = 0;
-        state.isUsingItem = false;
         state.swingAnimation = 0;
-        state.showCape = false;
         state.arrowCount = 0;
         state.stingerCount = 0;
         state.parrotOnLeftShoulder = null;
@@ -377,38 +405,6 @@ public final class MaterialCatalogScreen extends Screen {
         state.boundingBoxWidth /= oldScale;
         state.boundingBoxHeight = 1.8f;
         state.scale = 1;
-        state.headEquipment = ItemStack.EMPTY;
-        state.chestEquipment = ItemStack.EMPTY;
-        state.legsEquipment = ItemStack.EMPTY;
-        state.feetEquipment = ItemStack.EMPTY;
-        state.wornHeadType = null;
-        state.wornHeadProfile = null;
-        state.headItem.clear();
-        state.heldOnHead.clear();
-        state.leftHandItemState.clear();
-        state.rightHandItemState.clear();
-        state.leftHandItemStack = ItemStack.EMPTY;
-        state.rightHandItemStack = ItemStack.EMPTY;
-        state.leftArmPose = ArmPose.EMPTY;
-        state.rightArmPose = ArmPose.EMPTY;
-        var models = minecraft.getItemModelResolver();
-        Material hat = outfit.get(Category.HEAD);
-        if (hat != null) models.updateForLiving(state.headItem, sample(hat), ItemDisplayContext.HEAD, player);
-        Material held = outfit.get(Category.HAND);
-        if (held != null) {
-            ItemStack sample = sample(held);
-            boolean leftHand = state.mainArm == HumanoidArm.LEFT;
-            ItemStackRenderState hand = leftHand ? state.leftHandItemState : state.rightHandItemState;
-            models.updateForLiving(hand, sample, leftHand ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                    : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, player);
-            if (leftHand) {
-                state.leftHandItemStack = sample;
-                state.leftArmPose = ArmPose.ITEM;
-            } else {
-                state.rightHandItemStack = sample;
-                state.rightArmPose = ArmPose.ITEM;
-            }
-        }
         state.bodyRot = 180 + rotation.yaw();
         state.yRot = 0;
         state.xRot = 0;

@@ -39,6 +39,22 @@ class CatalogGroupsTest {
         check(read(visible.invoke(groups)).equals(List.of("Trickster", "More Hats", "Other")), "collapse hides style and children");
         toggle.invoke(groups, 2);
         check(read(visible.invoke(groups)).equals(List.of("Trickster", "More Hats", "Other", "Beanie")), "same style in another source stays independent");
+        var colors = c.newInstance(List.of("More Hats", "More Hats", "More Hats", "More Hats", "More Hats"),
+                List.of("Minerhat [red]", "Minerhat [white]", "Minerhat [yellow]", "Divingmask [1]", "Divingmask [2]"));
+        toggle.invoke(colors, 0);
+        var colorRows = (List<?>)visible.invoke(colors);
+        Object cover = colorRows.get(1), numeric = colorRows.get(2);
+        var coverIndex = cover.getClass().getMethod("coverIndex");
+        var colorCount = cover.getClass().getMethod("colorCount");
+        check(coverIndex.invoke(cover).equals(0) && colorCount.invoke(cover).equals(3), "first color covers the three-color group");
+        check(coverIndex.invoke(numeric).equals(-1) && colorCount.invoke(numeric).equals(0), "numbered variants are not colors");
+        toggle.invoke(colors, 1);
+        var expanded = (List<?>)visible.invoke(colors);
+        check(coverIndex.invoke(expanded.get(1)).equals(0) && colorCount.invoke(expanded.get(1)).equals(3)
+                && read(expanded).subList(2, 5).equals(List.of("Minerhat [red]", "Minerhat [white]", "Minerhat [yellow]")),
+                "opening keeps the cover and exact color rows");
+        var search = Class.forName("b23.mmp.client.CatalogSearch");
+        check(search.getMethod("styleTitle", String.class).invoke(null, "Minerhat").equals("矿工头盔"), "localized miner heading");
         System.out.println("CatalogGroupsTest: default folding, independent variants, exact indexes and collapse passed");
     }
 

@@ -1,6 +1,6 @@
 {
-  "key.b23_mmp.open_catalog": "Open B23-MMP Material Catalog",
-  "screen.b23_mmp.catalog": "B23-MMP Material Catalog",
+  "key.b23_mmp.open_catalog": "Open B23-MTP Material Catalog",
+  "screen.b23_mmp.catalog": "B23-MTP Material Catalog",
   "button.b23_mmp.copy_name": "Copy name",
   "button.b23_mmp.name_copied": "Name copied",
   "button.b23_mmp.reset_view": "Reset view",
@@ -8,8 +8,6 @@
   "button.b23_mmp.copy_short": "Copy",
   "button.b23_mmp.reset_short": "Reset",
   "screen.b23_mmp.zoom_hint": "Wheel zoom",
-  "button.b23_mmp.previous_page": "Previous page",
-  "button.b23_mmp.next_page": "Next page",
   "screen.b23_mmp.base_item": "Use: %s",
   "screen.b23_mmp.anvil_name": "Name: %s",
   "slot.b23_mmp.head": "Head",
@@ -18,5 +16,11 @@
   "slot.b23_mmp.feet": "Feet",
   "slot.b23_mmp.hand": "Held",
   "button.b23_mmp.random_outfit": "Random outfit",
-  "screen.b23_mmp.empty_slot": "No appearances"
+  "screen.b23_mmp.empty_slot": "No appearances",
+  "screen.b23_mmp.search": "Search",
+  "screen.b23_mmp.no_matches": "No matches",
+  "screen.b23_mmp.expanded": "Expanded: %s",
+  "screen.b23_mmp.collapsed": "Collapsed: %s",
+  "screen.b23_mmp.color_group": "[%s colors] %s",
+  "screen.b23_mmp.either_carrier": "%s or %s"
 }

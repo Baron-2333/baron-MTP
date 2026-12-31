@@ -118,6 +118,15 @@ public final class Appearance {
 
         public boolean headwear() { return category() == Category.HEAD; }
 
+        public boolean accepts(Item item) {
+            return item == base.get() || (headwear() && item == Items.NETHERITE_HELMET);
+        }
+
+        public Component carrierLabel() {
+            return headwear() ? Component.translatable("screen.b23_mmp.either_carrier", baseItemLabel(),
+                    Component.translatable(Items.NETHERITE_HELMET.getDescriptionId())) : baseItemLabel();
+        }
+
         public Component baseItemLabel() { return Component.translatable(base.get().getDescriptionId()); }
 
         public ItemStack previewStack() {
@@ -162,7 +171,7 @@ public final class Appearance {
         Component name = stack.get(DataComponents.CUSTOM_NAME);
         if (name == null) return null;
         Material material = BY_NAME.get(name.getString());
-        if (material == null || stack.getItem() != material.base.get()) return null;
+        if (material == null || !material.accepts(stack.getItem())) return null;
         boolean shown = switch (context) {
             case GUI, GROUND, FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND,
                     THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> true;

@@ -29,7 +29,7 @@ abstract class ReloadableResourceManagerMixin {
         var root = FabricLoader.getInstance().getModContainer("b23_mmp").orElseThrow()
                 .getRootPaths().getFirst();
         var updated = new ArrayList<>(packs);
-        var location = new PackLocationInfo("b23_mmp", Component.literal("B23-MMP"), PackSource.BUILT_IN, Optional.empty());
+        var location = new PackLocationInfo("b23_mmp", Component.literal("B23-MTP"), PackSource.BUILT_IN, Optional.empty());
         // Lower priority than selected packs; only our own namespace is bundled.
         updated.add(0, new PathPackResources(location, root));
         return updated;

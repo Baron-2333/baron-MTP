@@ -27,44 +27,22 @@ class CatalogLayoutTest {
             try { capacity = (int)type.getMethod("rowCapacity").invoke(layout); }
             catch (NoSuchMethodException e) { throw new AssertionError("Catalog needs bounded pages for 78 appearances", e); }
             check(capacity >= 2, "at least two catalog rows", size);
-            Box previous = box(layout, "previousPage"), next = box(layout, "nextPage");
-            Box counter;
-            try { counter = box(layout, "pageCounter"); }
-            catch (NoSuchMethodException e) {
-                int oldCenter = (previous.x + next.x + next.w) / 2;
-                Box oldCounter = new Box(oldCenter - 15, previous.y + 4, 30, 9);
-                if (oldCounter.intersects(previous) || oldCounter.intersects(next)) {
-                    throw new AssertionError("160x120 10/39 page counter overlaps arrows", e);
-                }
-                throw e;
-            }
-            check(counter.w >= 30 && counter.h >= 9 && !counter.intersects(previous) && !counter.intersects(next),
-                    "two-digit page counter fits both arrows", size);
+            Box search = box(layout, "search");
             Box first = box(layout, "row", 0), second = box(layout, "row", 1);
-            check(box(layout, "row", capacity - 1).y + second.h <= previous.y, "all rows fit above paging", size);
-            Method start = type.getMethod("startIndex", int.class, int.class);
-            int pages = (int)type.getMethod("pageCount", int.class).invoke(layout, 78);
-            int visited = 0;
-            for (int page = 0; page < pages; page++) {
-                int offset = (int)start.invoke(layout, page, 78);
-                check(visited == offset, "coverage has no gap or repetition", size);
-                visited += Math.min(capacity, 78 - offset);
-            }
-            check(visited == 78 && (int)start.invoke(layout, pages, 78) == (pages - 1) * capacity,
-                    "last page retains all items and clamps overflow", size);
+            check(search.y + search.h <= first.y, "search must not cover result rows", size);
+            check(box(layout, "row", capacity - 1).y + second.h <= copy.y, "visible rows fit above footer", size);
+            Method scroll = type.getMethod("scrollRows", int.class, int.class, int.class);
+            check((int)scroll.invoke(layout, 0, 1, 78) == 1, "one wheel notch scrolls one row", size);
+            check((int)scroll.invoke(layout, 200, 1, 78) == 78 - capacity, "last full viewport", size);
+            check((int)scroll.invoke(layout, 12, -100, 78) == 0, "top clamp", size);
+            check((int)scroll.invoke(layout, 12, 1, 1) == 0, "filter shrink resets offset", size);
             check(preview.w >= 36 && preview.h >= 34, "preview too small", size);
-            Method scale = type.getMethod("pageCounterScale", int.class, int.class);
-            for (int labelWidth : new int[]{18, 30, 42, 70}) {
-                float fitted = (float)scale.invoke(null, labelWidth, counter.w);
-                check(fitted > 0 && fitted <= 1 && labelWidth * fitted <= counter.w - 1,
-                        "measured counter fits even with wider glyphs", size);
-            }
             Box randomize = box(layout, "randomize");
-            Box[] all = {preview, zoomHint, copy, reset, done, first, second, previous, next, counter, randomize,
+            Box[] all = {preview, zoomHint, copy, reset, done, first, second, search, randomize,
                     box(layout, "tab", 0), box(layout, "tab", 1), box(layout, "tab", 2), box(layout, "tab", 3), box(layout, "tab", 4)};
             for (int i = 0; i < all.length; i++) {
                 Box a = all[i];
-                check(a.x >= 0 && a.y >= 0 && a.w >= (a == previous || a == next ? 14 : 16) && a.h >= (a == zoomHint || a == counter ? 9 : i >= 11 ? 14 : 16)
+                check(a.x >= 0 && a.y >= 0 && a.w >= 16 && a.h >= (a == zoomHint ? 9 : 14)
                       && a.x + a.w <= size[0] && a.y + a.h <= size[1], "out of bounds: " + a, size);
                 for (int j = i + 1; j < all.length; j++)
                     check(!a.intersects(all[j]), "overlap: " + a + " / " + all[j], size);

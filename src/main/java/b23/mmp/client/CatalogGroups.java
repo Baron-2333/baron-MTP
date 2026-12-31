@@ -13,7 +13,11 @@ public final class CatalogGroups {
     private record Entry(String name, int index) { }
 
     public record Row(String label, String source, String style, int depth, int materialIndex, int count,
-                      boolean expanded) {
+                      boolean expanded, int coverIndex, int colorCount) {
+        private Row(String label, String source, String style, int depth, int materialIndex, int count, boolean expanded) {
+            this(label, source, style, depth, materialIndex, count, expanded, -1, 0);
+        }
+
         public boolean group() { return materialIndex < 0; }
     }
 
@@ -35,6 +39,16 @@ public final class CatalogGroups {
     }
 
     public List<Row> visibleRows() { return visibleRows; }
+
+    public List<Row> filter(java.util.function.IntPredicate matches) {
+        var hits = new ArrayList<Row>();
+        sources.forEach((source, styles) -> styles.forEach((style, entries) -> {
+            for (Entry entry : entries) if (matches.test(entry.index())) {
+                hits.add(new Row(entry.name(), source, style, 1, entry.index(), 0, false));
+            }
+        }));
+        return List.copyOf(hits);
+    }
 
     public String compactLabel(int index, int pageStart, String name) {
         Row row = visibleRows.get(index);
@@ -76,7 +90,11 @@ public final class CatalogGroups {
                     continue;
                 }
                 boolean showVariants = expanded.contains(new Key(source, style));
-                rows.add(new Row(style, source, style, 1, -1, entries.size(), showVariants));
+                int colors = (int)entries.stream().map(entry -> CatalogSearch.colorKey(entry.name()))
+                        .filter(key -> !key.isEmpty()).distinct().count();
+                boolean colorGroup = colors == entries.size();
+                rows.add(new Row(style, source, style, 1, -1, entries.size(), showVariants,
+                        colorGroup ? entries.getFirst().index() : -1, colorGroup ? colors : 0));
                 if (showVariants) for (Entry entry : entries) {
                     rows.add(new Row(entry.name(), source, style, 2, entry.index(), 0, false));
                 }

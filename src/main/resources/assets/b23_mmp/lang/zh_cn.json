@@ -1,6 +1,6 @@
 {
-  "key.b23_mmp.open_catalog": "打开 B23-MMP 材质图鉴",
-  "screen.b23_mmp.catalog": "B23-MMP 材质图鉴",
+  "key.b23_mmp.open_catalog": "打开 B23-MTP 材质图鉴",
+  "screen.b23_mmp.catalog": "B23-MTP 材质图鉴",
   "button.b23_mmp.copy_name": "复制名称",
   "button.b23_mmp.name_copied": "已复制",
   "button.b23_mmp.reset_view": "复位",
@@ -8,8 +8,6 @@
   "button.b23_mmp.copy_short": "复制",
   "button.b23_mmp.reset_short": "复位",
   "screen.b23_mmp.zoom_hint": "滚轮缩放",
-  "button.b23_mmp.previous_page": "上一页",
-  "button.b23_mmp.next_page": "下一页",
   "screen.b23_mmp.base_item": "物品：%s",
   "screen.b23_mmp.anvil_name": "命名：%s",
   "slot.b23_mmp.head": "头部",
@@ -18,5 +16,11 @@
   "slot.b23_mmp.feet": "脚部",
   "slot.b23_mmp.hand": "手持",
   "button.b23_mmp.random_outfit": "随机装扮",
-  "screen.b23_mmp.empty_slot": "暂无外观"
+  "screen.b23_mmp.empty_slot": "暂无外观",
+  "screen.b23_mmp.search": "搜索外观",
+  "screen.b23_mmp.no_matches": "没有匹配项",
+  "screen.b23_mmp.expanded": "已展开：%s",
+  "screen.b23_mmp.collapsed": "已折叠：%s",
+  "screen.b23_mmp.color_group": "[%s种颜色]%s",
+  "screen.b23_mmp.either_carrier": "%s或%s"
 }

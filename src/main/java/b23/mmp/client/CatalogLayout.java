@@ -30,37 +30,24 @@ public record CatalogLayout(int x, int y, int width, int height, int sidebar, bo
     public Box row(int index) {
         int left = compact ? 23 : 29;
         int rowHeight = compact ? 18 : 21;
-        return new Box(x + left, y + (compact ? 25 : 43) + index * (rowHeight + 4), sidebar - left - 2, rowHeight);
+        return new Box(x + left, y + (compact ? 39 : 58) + index * (rowHeight + 4), sidebar - left - 2, rowHeight);
+    }
+
+    public Box search() {
+        return new Box(x + inset(), y + (compact ? 21 : 40), sidebar - inset() * 2, 15);
     }
 
     public int rowCapacity() {
         Box first = row(0);
-        return Math.max(1, (previousPage().y() - first.y() + 4) / (first.h() + 4));
+        return Math.max(1, (footerY() - first.y() + 2) / (first.h() + 4));
     }
 
-    public int pageCount(int items) { return Math.max(1, (items + rowCapacity() - 1) / rowCapacity()); }
-
-    public int startIndex(int page, int items) {
-        return Math.clamp(page, 0, pageCount(items) - 1) * rowCapacity();
-    }
-
-    private int arrowWidth() { return sidebar < 75 ? 14 : 17; }
-
-    public Box previousPage() { return new Box(x + 3, footerY() - 20, arrowWidth(), 16); }
-
-    public Box nextPage() { return new Box(x + sidebar - 3 - arrowWidth(), footerY() - 20, arrowWidth(), 16); }
-
-    public Box pageCounter() {
-        var previous = previousPage();
-        return new Box(previous.right(), previous.y() + 4, nextPage().x() - previous.right(), 9);
-    }
-
-    public static float pageCounterScale(int labelWidth, int room) {
-        return Math.min(1f, Math.max(1, room - 2) / (float)Math.max(1, labelWidth));
+    public int scrollRows(int current, int delta, int items) {
+        return (int)Math.clamp((long)current + delta, 0L, Math.max(0, items - rowCapacity()));
     }
 
     public Box listArea() {
-        return new Box(x, row(0).y(), sidebar, previousPage().bottom() - row(0).y());
+        return new Box(x, row(0).y(), sidebar, footerY() - row(0).y());
     }
 
     private int footerY() { return y + height - (compact ? 23 : 28); }

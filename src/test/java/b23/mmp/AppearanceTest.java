@@ -35,7 +35,7 @@ class AppearanceTest {
             throw new AssertionError("Appearance selection is not implemented yet", missing);
         }
         // Offline fixture: bootstrap alone does not bind the per-world item components in 26.3.
-        for (var item : new net.minecraft.world.item.Item[]{Items.DIAMOND_HELMET, Items.IRON_SWORD, Items.IRON_HELMET}) {
+        for (var item : new net.minecraft.world.item.Item[]{Items.DIAMOND_HELMET, Items.IRON_SWORD, Items.IRON_HELMET, Items.NETHERITE_HELMET}) {
             var holder = BuiltInRegistries.ITEM.get(BuiltInRegistries.ITEM.getKey(item)).orElseThrow();
             if (!holder.areComponentsBound()) holder.bindComponents(DataComponentMap.builder()
                     .set(DataComponents.MAX_STACK_SIZE, 1).set(DataComponents.MAX_DAMAGE, 100)
@@ -118,7 +118,31 @@ class AppearanceTest {
         if (imported != 76 || !names.containsAll(java.util.List.of("Crown [gold]", "Knighthelmet", "Divingmask [3]"))) {
             throw new AssertionError("Expected 76 More Hats mappings; got " + imported);
         }
+        for (var material : Appearance.Material.values()) {
+            if (!material.headwear()) continue;
+            ItemStack netherite = new ItemStack(Items.NETHERITE_HELMET);
+            netherite.set(DataComponents.CUSTOM_NAME, Component.literal(material.anvilName));
+            for (var context : new ItemDisplayContext[]{ItemDisplayContext.HEAD, ItemDisplayContext.GUI,
+                    ItemDisplayContext.GROUND, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND}) {
+                expect(model, netherite, context, material.model.getPath());
+            }
+            ItemStack unrelated = new ItemStack(Items.IRON_HELMET);
+            unrelated.set(DataComponents.CUSTOM_NAME, Component.literal(material.anvilName));
+            expect(model, unrelated, ItemDisplayContext.HEAD, null);
+        }
         verifyPreviewInstructions();
+        var label = Appearance.Material.WITCH_HAT.carrierLabel();
+        if (!(label.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents both)
+                || both.getArgs().length != 2
+                || !(((Component)both.getArgs()[0]).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents diamond)
+                || !(((Component)both.getArgs()[1]).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents netheriteLabel)
+                || !diamond.getKey().equals("item.minecraft.diamond_helmet")
+                || !netheriteLabel.getKey().equals("item.minecraft.netherite_helmet")) {
+            throw new AssertionError("Hat instructions must offer both allowed helmets");
+        }
+        ItemStack netherite = new ItemStack(Items.NETHERITE_HELMET);
+        netherite.set(DataComponents.CUSTOM_NAME, Component.literal("铁刀"));
+        expect(model, netherite, ItemDisplayContext.GUI, null);
         verifyReplacementRenderStack(helmet, sword, wrongItem);
         System.out.println("AppearanceTest: match scope, preview, no replacement foil/trim and unchanged originals passed");
     }

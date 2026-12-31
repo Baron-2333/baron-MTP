@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "b23_mmp",
-  "version": "0.4.0",
-  "name": "B23-MMP",
-  "description": "Model Material Porting \u2014 client-side appearance swaps from exact anvil names.",
+  "version": "0.4.3",
+  "name": "B23-MTP",
+  "description": "Model Texture Porting \u2014 client-side appearance swaps from exact anvil names.",
   "environment": "client",
   "mixins": [
     "b23_mmp.mixins.json"
