@@ -59,6 +59,17 @@ public final class Appearance {
         return eligible ? modelFor(stack, context) : null;
     }
 
+    /** Call only after a replacement model is available; keep the real item untouched. */
+    public static ItemStack replacementRenderStack(ItemStack original) {
+        boolean foil = original.hasFoil();
+        boolean trim = original.get(DataComponents.TRIM) != null;
+        if (!foil && !trim) return original;
+        ItemStack renderStack = original.copy();
+        if (foil) renderStack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false);
+        if (trim) renderStack.remove(DataComponents.TRIM);
+        return renderStack;
+    }
+
     public static Identifier modelFor(ItemStack stack, ItemDisplayContext context) {
         if (stack.isEmpty()) return null;
         Component name = stack.get(DataComponents.CUSTOM_NAME);

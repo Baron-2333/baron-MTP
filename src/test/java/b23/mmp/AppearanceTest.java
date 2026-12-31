@@ -3,6 +3,8 @@ package b23.mmp;
 import java.lang.reflect.Method;
 import java.util.Objects;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,6 +18,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 class AppearanceTest {
     public static void main(String[] args) throws Exception {
@@ -92,7 +99,44 @@ class AppearanceTest {
                 throw new AssertionError("Preview must be an independent named stack: " + material);
             }
         }
-        System.out.println("AppearanceTest: matching, contexts, render owners, preview, reset and unchanged stack passed");
+        verifyReplacementRenderStack(helmet, sword, wrongItem);
+        System.out.println("AppearanceTest: match scope, preview, no replacement foil/trim and unchanged originals passed");
+    }
+
+    private static void verifyReplacementRenderStack(ItemStack helmet, ItemStack sword, ItemStack wrongItem) {
+        Identifier fixtureId = Identifier.fromNamespaceAndPath("b23_mmp", "trim_fixture");
+        Component label = Component.literal("Fixture");
+        ArmorTrim trim = new ArmorTrim(Holder.direct(new TrimMaterial(fixtureId, label)),
+                Holder.direct(new TrimPattern(fixtureId, label, false)));
+        helmet.set(DataComponents.TRIM, trim);
+        wrongItem.set(DataComponents.TRIM, trim);
+        wrongItem.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        helmet.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        var fixtureEnchantment = new Enchantment(label,
+                Enchantment.definition(HolderSet.direct(Holder.direct(Items.IRON_SWORD)), 1, 1,
+                        Enchantment.constantCost(1), Enchantment.constantCost(10), 1),
+                HolderSet.direct(), DataComponentMap.EMPTY);
+        var enchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        enchantments.set(Holder.direct(fixtureEnchantment), 1);
+        sword.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+        if (!sword.hasFoil()) throw new AssertionError("Fixture must have natural enchantment foil");
+        for (ItemStack original : new ItemStack[]{helmet, sword}) {
+            ItemStack before = original.copy();
+            ItemStack renderStack = Appearance.replacementRenderStack(original);
+            if (renderStack == original || renderStack.hasFoil() || renderStack.get(DataComponents.TRIM) != null
+                    || renderStack.getItem() != before.getItem() || renderStack.getDamageValue() != before.getDamageValue()
+                    || !Objects.equals(renderStack.get(DataComponents.CUSTOM_NAME), before.get(DataComponents.CUSTOM_NAME))
+                    || !Objects.equals(renderStack.get(DataComponents.ENCHANTMENTS), before.get(DataComponents.ENCHANTMENTS))
+                    || !ItemStack.isSameItemSameComponents(original, before)) {
+                throw new AssertionError("Only the render copy loses foil and trim");
+            }
+        }
+        var undecorated = Appearance.Material.WITCH_HAT.previewStack();
+        if (Appearance.replacementRenderStack(undecorated) != undecorated) throw new AssertionError("Unadorned render stacks need no copy");
+        if (Appearance.modelForOwner(wrongItem, ItemDisplayContext.GUI, null) != null
+                || !wrongItem.hasFoil() || !trim.equals(wrongItem.get(DataComponents.TRIM))) {
+            throw new AssertionError("Unmatched items must still use the untouched vanilla stack");
+        }
     }
 
     private static void checkOwner(Method model, ItemStack stack, ItemDisplayContext context, Class<?> owner,

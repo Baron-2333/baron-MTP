@@ -30,8 +30,7 @@ abstract class ItemModelResolverMixin {
         if (replacement == null) return;
         ItemModel model = modelManager.getItemModel(replacement);
         if (model instanceof MissingItemModel) return;
-        // Pass the original stack so enchantment foil and other visual data remain intact.
-        model.update(state, stack, (ItemModelResolver)(Object)this, context,
+        model.update(state, Appearance.replacementRenderStack(stack), (ItemModelResolver)(Object)this, context,
                      level instanceof ClientLevel client ? client : null, owner, seed);
         ci.cancel();
     }
