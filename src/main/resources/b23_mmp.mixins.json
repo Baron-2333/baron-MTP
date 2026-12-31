@@ -7,7 +7,9 @@
     "ModelManagerMixin",
     "ItemModelResolverMixin",
     "LivingEntityRendererMixin",
-    "HumanoidArmorLayerMixin"
+    "HumanoidArmorLayerMixin",
+    "OptionsMixin",
+    "CatalogKeybindMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,0 +1,10 @@
+{
+  "key.b23_mmp.open_catalog": "Open B23-MMP Material Catalog",
+  "screen.b23_mmp.catalog": "B23-MMP Material Catalog",
+  "button.b23_mmp.copy_name": "Copy name",
+  "button.b23_mmp.name_copied": "Name copied",
+  "button.b23_mmp.reset_view": "Reset view",
+  "screen.b23_mmp.drag_hint": "LMB: left/right · RMB: up/down",
+  "button.b23_mmp.copy_short": "Copy",
+  "button.b23_mmp.reset_short": "Reset"
+}

@@ -65,9 +65,15 @@ def main():
             run("javac", "@" + str(argfile))
         run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), cp)),
             ROOT / "src/test/java/b23/mmp/AppearanceTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", os.pathsep.join((str(classes), cp)),
+            ROOT / "src/test/java/b23/mmp/client/PreviewRotationTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
+            ROOT / "src/test/java/b23/mmp/client/CatalogLayoutTest.java")
         if args.test_only:
             return
         for owner, method, desc in (
+            ("client.Options", "load", "()V"),
+            ("client.Minecraft", "handleKeybinds", "()V"),
             ("client.renderer.item.ItemModelResolver", "appendItemLayers", "(Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/ItemOwner;I)V"),
             ("client.renderer.entity.LivingEntityRenderer", "extractRenderState", "(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V"),
             ("client.renderer.entity.layers.HumanoidArmorLayer", "renderArmorPiece", "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"),
@@ -87,7 +93,13 @@ def main():
         with ZipFile(jar) as archive:
             names = set(archive.namelist())
             required = {mixins["package"].replace(".", "/") + "/" + x + ".class" for x in mixins["client"]}
-            required |= {"META-INF/licenses/Trickster-MIT.txt", "META-INF/licenses/FarmersDelight-MIT.txt", "pack.mcmeta"}
+            required |= {"META-INF/licenses/Trickster-MIT.txt", "META-INF/licenses/FarmersDelight-MIT.txt", "pack.mcmeta",
+                         "b23/mmp/client/MaterialCatalogScreen.class", "b23/mmp/client/CatalogKey.class"}
+            for locale in ("en_us", "zh_cn"):
+                lang = json.loads(archive.read("assets/b23_mmp/lang/" + locale + ".json"))
+                assert {"key.b23_mmp.open_catalog", "screen.b23_mmp.catalog", "screen.b23_mmp.drag_hint",
+                        "button.b23_mmp.copy_name", "button.b23_mmp.name_copied", "button.b23_mmp.reset_view",
+                        "button.b23_mmp.copy_short", "button.b23_mmp.reset_short"} == lang.keys()
             for asset in ("witch_hat", "iron_knife"):
                 prefix = "assets/b23_mmp/"
                 required |= {prefix + "items/" + asset + ".json", prefix + "models/item/" + asset + ".json", prefix + "textures/item/" + asset + ".png"}

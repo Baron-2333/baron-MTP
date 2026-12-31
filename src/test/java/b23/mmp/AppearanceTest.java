@@ -12,6 +12,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -43,8 +44,8 @@ class AppearanceTest {
         expect(model, wrongItem, ItemDisplayContext.HEAD, null);
         ItemStack before = helmet.copy();
         expect(model, helmet, ItemDisplayContext.HEAD, "witch_hat");
-        expect(model, helmet, ItemDisplayContext.GUI, null);
-        expect(model, helmet, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, null);
+        expect(model, helmet, ItemDisplayContext.GUI, "witch_hat");
+        expect(model, helmet, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, "witch_hat");
         if (!ItemStack.isSameItemSameComponents(helmet, before) || helmet.getDamageValue() != 21) {
             throw new AssertionError("Selection must never change the real ItemStack");
         }
@@ -60,8 +61,10 @@ class AppearanceTest {
         for (var hand : new ItemDisplayContext[]{ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
                 ItemDisplayContext.THIRD_PERSON_RIGHT_HAND}) expect(model, sword, hand, "iron_knife");
-        for (var nonHand : new ItemDisplayContext[]{ItemDisplayContext.HEAD, ItemDisplayContext.GUI,
-                ItemDisplayContext.GROUND, ItemDisplayContext.FIXED}) expect(model, sword, nonHand, null);
+        expect(model, sword, ItemDisplayContext.GUI, "iron_knife");
+        expect(model, sword, ItemDisplayContext.GROUND, "iron_knife");
+        for (var nonHand : new ItemDisplayContext[]{ItemDisplayContext.HEAD, ItemDisplayContext.FIXED})
+            expect(model, sword, nonHand, null);
         sword.setDamageValue(11);
         ItemStack swordBefore = sword.copy();
         expect(model, sword, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, "iron_knife");
@@ -69,6 +72,12 @@ class AppearanceTest {
         expect(model, ItemStack.EMPTY, ItemDisplayContext.HEAD, null);
         helmet.set(DataComponents.CUSTOM_NAME, Component.literal("女巫帽"));
         Method scoped = model.getDeclaringClass().getMethod("modelForOwner", ItemStack.class, ItemDisplayContext.class, Class.class);
+        checkOwner(scoped, helmet, ItemDisplayContext.GUI, null, "witch_hat");
+        checkOwner(scoped, sword, ItemDisplayContext.GUI, null, "iron_knife");
+        checkOwner(scoped, helmet, ItemDisplayContext.GROUND, ItemEntity.class, "witch_hat");
+        checkOwner(scoped, sword, ItemDisplayContext.GROUND, ItemEntity.class, "iron_knife");
+        checkOwner(scoped, helmet, ItemDisplayContext.GROUND, Display.ItemDisplay.class, null);
+        checkOwner(scoped, sword, ItemDisplayContext.GUI, Display.ItemDisplay.class, null);
         checkOwner(scoped, helmet, ItemDisplayContext.HEAD, Display.ItemDisplay.class, null);
         checkOwner(scoped, helmet, ItemDisplayContext.HEAD, LivingEntity.class, null);
         checkOwner(scoped, helmet, ItemDisplayContext.HEAD, Avatar.class, "witch_hat");
@@ -76,7 +85,14 @@ class AppearanceTest {
         checkOwner(scoped, sword, ItemDisplayContext.FIRST_PERSON_LEFT_HAND, null, null);
         checkOwner(scoped, sword, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, LivingEntity.class, "iron_knife");
         checkOwner(scoped, sword, ItemDisplayContext.FIRST_PERSON_LEFT_HAND, Avatar.class, "iron_knife");
-        System.out.println("AppearanceTest: matching, contexts, render owners, reset and unchanged stack passed");
+        for (var material : Appearance.Material.values()) {
+            ItemStack preview = material.previewStack();
+            expect(model, preview, ItemDisplayContext.GUI, material.model.getPath());
+            if (preview == material.previewStack() || !ItemStack.isSameItemSameComponents(preview, material.previewStack())) {
+                throw new AssertionError("Preview must be an independent named stack: " + material);
+            }
+        }
+        System.out.println("AppearanceTest: matching, contexts, render owners, preview, reset and unchanged stack passed");
     }
 
     private static void checkOwner(Method model, ItemStack stack, ItemDisplayContext context, Class<?> owner,
