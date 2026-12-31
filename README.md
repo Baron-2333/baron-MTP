@@ -8,7 +8,7 @@ Minecraft Java 26.3 / Fabric Loader 0.20.1+ / Java 25。纯客户端，无需 Fa
 - 进世界按默认 `F7` 打开材质图鉴，点选材质看自己皮肤的 3D 穿戴或手持预览。可在 `选项 → 控制 → 按键绑定 → 杂项` 修改快捷键。预览区左键拖动左右旋转、右键拖动绕躯干中心上下旋转；鼠标移到预览区滚轮缩放（25%–250%）；点击「复位」恢复正面和默认大小。点击「复制名称」后，到铁砧按 `Ctrl+V` 粘贴。头部、胸部、腿部、脚部、手持各有分页；预览保留玩家的实际装备，只替换选中的部位；「随机装扮」只在当前页抽一项，不累加其他部位。预览不改背包或实际装备。
 - 名称精确匹配。只在实际显示替代模型时隐藏附魔闪光与盔甲纹饰，原物品的组件、附魔效果和纹饰数据不变；未换模物品仍按原版显示。
 
-将 `build/libs/b23-mtp-0.4.3.jar` 放进 26.3 Fabric 实例的 `mods` 目录，只保留一个版本。进单人测试世界用铁砧分别改名，查看输出槽、背包和地面掉落；按 F5 看穿戴并换回未改名头盔。打开图鉴切换两项，确认预览关闭后装备没变。
+将 `build/libs/b23-mtp-0.4.5.jar` 放进 26.3 Fabric 实例的 `mods` 目录，只保留一个版本。进单人测试世界用铁砧分别改名，查看输出槽、背包和地面掉落；按 F5 看穿戴并换回未改名头盔。打开图鉴切换两项，确认预览关闭后装备没变。
 
 ## 离线构建
 
@@ -19,6 +19,8 @@ python -B build.py --jdk 'C:\path\to\jdk-25' --meta 'D:\modrinth\meta'
 使用 Modrinth 已缓存的 26.3 / Fabric 0.20.1 游戏和库；构建运行原版 `ItemStack` 测试并校验 Mixin 签名和资源。无需联网。
 
 ## 素材来源
+
+- [Artifacts](https://github.com/ochotonida/artifacts/tree/4b67278df94e4d3669119f1abb24a1c3a758afe1)：仅移植点名的 9 件外观。`跃兔鞋`（Bunny Hoppers）用钻石或下界合金靴子；`通气管`、`夜视仪`、`塑料饮水帽`、`新型饮水帽`、`村民草帽`、`迷信之帽`、`钓鱼佬帽`、`牛仔帽`用钻石或下界合金头盔。MIT，原贴图与相关穿戴网格，见 `Artifacts-NOTICE.txt`；中英文铁砧名均可触发，英文区分大小写；旧名 `新颖饮水帽` 仍可用。不引入饰品栏或特殊能力。
 
 - [Trickster](https://codeberg.org/trans-fish/trickster/src/commit/eb779508fff7dfb722260667e6837d155715d299)：`src/main/resources/assets/trickster/{models/item/witch_hat.json,textures/item/witch_hat.png}`。MIT，Copyright (c) 2024 enjarai；模型文件署名 Crephan。保留贴图和原几何，迁移贴图引用到本模组命名空间。
 - [Farmer’s Delight](https://github.com/vectorwing/FarmersDelight/tree/f4e3ccee470ccb2c20055859af4032a69ff89978)：`src/generated/resources/assets/farmersdelight/models/item/iron_knife.json` 和 `src/main/resources/assets/farmersdelight/textures/item/iron_knife.png`。MIT，Copyright (c) 2020 vectorwing；只迁移贴图引用。

@@ -61,12 +61,18 @@ public final class CatalogSearch {
             Map.entry("purple", "紫色"),
             Map.entry("dark", "深色"),
             Map.entry("orange", "橙色"));
-    private static final String READINGS = "下xia界jie合he丑chou乐le事shi交jiao人ren仔zai光guang兔tu具ju农nong冠guan刀dao剑jian厨chu哥ge围wei圣sheng圾ji垃la墨mo士shi大da太tai夫fu头tou夹jia女nv子zi宽kuan小xiao工gong巫wu巾jin师shi帽mao幽you弧hu形xing怪guai恶e护hu搞gao机ji桃tao桶tong棒bang棕zong橙cheng檐yan毛mao水shui深shen潜qian灰hui灵ling烟yan热re牛niu狗gou狼lang王wang环huan球qiu电dian疯feng白bai皇huang盔kui盖gai眼yan矮ai石shi矿kuang礼li粉fen紫zi红hong线xian织zhi绿lv罩zhao耳er胡hu舌she色se草cao蓝lan蕉jiao西xi视shi角jiao诞dan路lu通tong金jin针zhen钻zuan铁tie银yin锋feng锥zhui镜jing阳yang雷lei面mian香xiang骑qi高gao魔mo鸭ya鹿lu黄huang黑hei鼻bi";
+    private static final String READINGS = "跃yue饮yin迷mi信xin钓diao佬lao靴xue塑su料liao新xin颖ying型xing夜ye仪yi村cun民min之zhi下xia界jie合he丑chou乐le事shi交jiao人ren仔zai光guang兔tu具ju农nong冠guan刀dao剑jian厨chu哥ge围wei圣sheng圾ji垃la墨mo士shi大da太tai夫fu头tou夹jia女nv子zi宽kuan小xiao工gong巫wu巾jin师shi帽mao幽you弧hu形xing怪guai恶e护hu搞gao机ji桃tao桶tong棒bang棕zong橙cheng檐yan毛mao水shui深shen潜qian灰hui灵ling烟yan热re牛niu狗gou狼lang王wang环huan球qiu电dian疯feng白bai皇huang盔kui盖gai眼yan矮ai石shi矿kuang礼li粉fen紫zi红hong线xian织zhi绿lv罩zhao耳er胡hu舌she色se草cao蓝lan蕉jiao西xi视shi角jiao诞dan路lu通tong金jin针zhen钻zuan铁tie银yin锋feng锥zhui镜jing阳yang雷lei面mian香xiang骑qi高gao魔mo鸭ya鹿lu黄huang黑hei鼻bi";
     private static final Map<Integer, String> PINYIN = readings();
     private final List<String> fields;
 
     public CatalogSearch(String id, String exact, String source, String carrierNames) {
-        var terms = new ArrayList<>(List.of(id, id.replace('_', ' '), exact, source, carrierNames));
+        this(id, exact, source, carrierNames, exact);
+    }
+
+    public CatalogSearch(String id, String exact, String source, String carrierNames, String displayName) {
+        var terms = new ArrayList<>(List.of(id, id.replace('_', ' '), exact, source, carrierNames, displayName));
+        if (id.equals("artifacts/plastic_drinking_hat") || id.equals("artifacts/novelty_drinking_hat")) terms.add("饮水帽");
+        if (id.equals("artifacts/novelty_drinking_hat")) terms.add("新颖饮水帽");
         if (id.equals("witch_hat")) terms.add("Witch Hat");
         if (id.equals("iron_knife")) terms.add("Iron Knife");
         if (source.equals("Farmer’s Delight")) terms.add("农夫乐事");

@@ -2,6 +2,7 @@ package b23.mmp.client;
 
 import b23.mmp.Appearance.Material;
 import b23.mmp.Appearance.Category;
+import b23.mmp.client.artifacts.ArtifactWearables;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -57,7 +58,12 @@ public final class MaterialCatalogScreen extends Screen {
             options.put(key, list);
             searchIndex.put(key, list.stream().map(material -> new CatalogSearch(material.model.getPath(),
                     material.anvilName, material.source,
-                    material.headwear() ? "钻石头盔 Diamond Helmet 下界合金头盔 Netherite Helmet" : "铁剑 Iron Sword")).toList());
+                    switch (material.category()) {
+                        case HEAD -> "钻石头盔 Diamond Helmet 下界合金头盔 Netherite Helmet";
+                        case FEET -> "钻石靴子 Diamond Boots 下界合金靴子 Netherite Boots";
+                        case HAND -> "铁剑 Iron Sword";
+                        default -> material.baseItemLabel().getString();
+                    }, material.englishName)).toList());
             categoryGroups.put(key, new CatalogGroups(list.stream().map(material -> material.source).toList(),
                     list.stream().map(material -> material.anvilName).toList()));
         }
@@ -367,7 +373,9 @@ public final class MaterialCatalogScreen extends Screen {
         // Make a fresh render state, never equip the real player or mutate the extracted live stacks.
         var renderer = minecraft.getEntityRenderDispatcher().getRenderer(player);
         if (!(renderer.createRenderState(player, 1.0f) instanceof AvatarRenderState state)) return;
-        if (selected != null && !(minecraft.getModelManager().getItemModel(selected.model) instanceof MissingItemModel)) {
+        if (selected != null && selected.armorMesh()) {
+            if (ArtifactWearables.available(selected)) PreviewEquipment.applyWearable(state, selected.category(), sample(selected));
+        } else if (selected != null && !(minecraft.getModelManager().getItemModel(selected.model) instanceof MissingItemModel)) {
             var sample = sample(selected);
             var models = minecraft.getItemModelResolver();
             if (!PreviewEquipment.apply(state, selected.category(), sample,

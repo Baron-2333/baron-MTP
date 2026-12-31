@@ -115,6 +115,19 @@ def main():
                         "screen.b23_mmp.base_item", "screen.b23_mmp.either_carrier", "screen.b23_mmp.anvil_name", "screen.b23_mmp.empty_slot",
                         "slot.b23_mmp.head", "slot.b23_mmp.chest", "slot.b23_mmp.legs", "slot.b23_mmp.feet",
                         "slot.b23_mmp.hand", "button.b23_mmp.random_outfit"} == lang.keys()
+            for key in ("bunny_hoppers", "snorkel", "night_vision_goggles", "plastic_drinking_hat",
+                        "novelty_drinking_hat", "villager_hat", "superstitious_hat", "anglers_hat", "cowboy_hat"):
+                namespace = "assets/b23_mmp/"
+                item = "item/artifacts/" + key
+                icon = json.loads(archive.read(namespace + "items/artifacts/" + key + ".json"))
+                assert icon["model"]["model"] == "b23_mmp:" + item
+                model = json.loads(archive.read(namespace + "models/" + item + ".json"))
+                assert model["textures"]["layer0"] == "b23_mmp:" + item
+                texture = "night_vision_goggles/" + key if key == "night_vision_goggles" else key
+                for path in ("textures/" + item, "textures/entity/artifacts/" + texture):
+                    assert archive.read(namespace + path + ".png").startswith(b"\x89PNG\r\n\x1a\n")
+            required |= {"META-INF/licenses/Artifacts-MIT.txt", "META-INF/licenses/Artifacts-NOTICE.txt",
+                         "assets/b23_mmp/textures/entity/artifacts/night_vision_goggles/night_vision_goggles_overlay.png"}
             for asset in ("witch_hat", "iron_knife"):
                 prefix = "assets/b23_mmp/"
                 required |= {prefix + "items/" + asset + ".json", prefix + "models/item/" + asset + ".json", prefix + "textures/item/" + asset + ".png"}

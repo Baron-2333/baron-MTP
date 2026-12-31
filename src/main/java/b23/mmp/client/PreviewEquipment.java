@@ -14,6 +14,17 @@ import net.minecraft.world.item.ItemStack;
 public final class PreviewEquipment {
     private PreviewEquipment() { }
 
+    public static void applyWearable(AvatarRenderState state, Category slot, ItemStack sample) {
+        if (slot == Category.HEAD) {
+            state.headEquipment = sample;
+            state.headItem.clear();
+            state.wornHeadType = null;
+            state.wornHeadProfile = null;
+        } else if (slot == Category.FEET) {
+            state.feetEquipment = sample;
+        }
+    }
+
     public static boolean apply(AvatarRenderState state, Category slot, ItemStack sample,
                              BiConsumer<ItemStackRenderState, ItemDisplayContext> model) {
         boolean left = state.mainArm == HumanoidArm.LEFT;

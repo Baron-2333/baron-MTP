@@ -1,0 +1,8 @@
+Artifacts by Wouter Pauwels (ochotonida); MIT license, see Artifacts-MIT.txt.
+Pinned source: https://github.com/ochotonida/artifacts/tree/4b67278df94e4d3669119f1abb24a1c3a758afe1
+Included only: Bunny Hoppers, Snorkel, Night Vision Goggles, Plastic Drinking Hat,
+Novelty Drinking Hat, Villager Hat, Superstitious Hat, Angler's Hat, Cowboy Hat.
+Item icons and wearable PNGs are unchanged. Relevant head and leg meshes were
+adapted from common/src/main/java/artifacts/client/item/mesh. B23-MTP uses its own
+armor layer integration and vanilla helmet/boots name rules, not Artifacts slots,
+abilities or gameplay. Drinking hats use the same upstream mesh and separate textures.

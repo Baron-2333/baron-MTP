@@ -2,6 +2,8 @@ package b23.mmp.client;
 
 import b23.mmp.Appearance.Category;
 import b23.mmp.Appearance.Material;
+import b23.mmp.client.artifacts.ArtifactWearables;
+import net.minecraft.world.entity.EquipmentSlot;
 import java.util.function.BiConsumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
@@ -95,6 +97,31 @@ class PreviewEquipmentTest {
             apply.invoke(null, state, Category.HAND, knife, handModel);
             check(!state.isUsingItem && state.heldOnHead.isEmpty(), "replacing an active main-hand item clears its use pose");
         }
+        var wearableState = new AvatarRenderState();
+        wearableState.headEquipment = helmet;
+        wearableState.chestEquipment = chest;
+        wearableState.legsEquipment = legs;
+        wearableState.feetEquipment = feet;
+        wearableState.rightHandItemStack = sword;
+        int baked = 0;
+        for (var material : Material.values()) {
+            if (!material.armorMesh()) continue;
+            var root = ArtifactWearables.bake(material);
+            boolean boot = material.category() == Category.FEET;
+            check(boot ? !root.getChild("left_leg").isEmpty() && !root.getChild("right_leg").isEmpty()
+                       : !root.getChild("head").isEmpty(), "real meshes use the correct body parts");
+            var sample = material.previewStack();
+            check(ArtifactWearables.match(sample, boot ? EquipmentSlot.FEET : EquipmentSlot.HEAD) == material
+                    && ArtifactWearables.match(sample, boot ? EquipmentSlot.HEAD : EquipmentSlot.FEET) == null,
+                    "wearable binds only its own slot");
+            baked++;
+        }
+        check(baked == 9, "all nine Artifacts meshes baked");
+        var boots = Material.ART_BUNNY_HOPPERS.previewStack();
+        PreviewEquipment.applyWearable(wearableState, Category.FEET, boots);
+        check(wearableState.feetEquipment == boots && wearableState.headEquipment == helmet
+                && wearableState.chestEquipment == chest && wearableState.legsEquipment == legs
+                && wearableState.rightHandItemStack == sword, "boots replace only feet in preview");
         check(helmet.get(DataComponents.CUSTOM_NAME) == null && sword.get(DataComponents.CUSTOM_NAME) == null,
                 "real item stacks never change");
         System.out.println("PreviewEquipmentTest: diamond armor, both main arms, real offhand and no live mutation passed");

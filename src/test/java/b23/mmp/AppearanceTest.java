@@ -35,7 +35,7 @@ class AppearanceTest {
             throw new AssertionError("Appearance selection is not implemented yet", missing);
         }
         // Offline fixture: bootstrap alone does not bind the per-world item components in 26.3.
-        for (var item : new net.minecraft.world.item.Item[]{Items.DIAMOND_HELMET, Items.IRON_SWORD, Items.IRON_HELMET, Items.NETHERITE_HELMET}) {
+        for (var item : new net.minecraft.world.item.Item[]{Items.DIAMOND_HELMET, Items.IRON_SWORD, Items.IRON_HELMET, Items.NETHERITE_HELMET, Items.DIAMOND_BOOTS, Items.NETHERITE_BOOTS}) {
             var holder = BuiltInRegistries.ITEM.get(BuiltInRegistries.ITEM.getKey(item)).orElseThrow();
             if (!holder.areComponentsBound()) holder.bindComponents(DataComponentMap.builder()
                     .set(DataComponents.MAX_STACK_SIZE, 1).set(DataComponents.MAX_DAMAGE, 100)
@@ -119,7 +119,7 @@ class AppearanceTest {
             throw new AssertionError("Expected 76 More Hats mappings; got " + imported);
         }
         for (var material : Appearance.Material.values()) {
-            if (!material.headwear()) continue;
+            if (!material.headwear() || material.source.equals("Artifacts")) continue;
             ItemStack netherite = new ItemStack(Items.NETHERITE_HELMET);
             netherite.set(DataComponents.CUSTOM_NAME, Component.literal(material.anvilName));
             for (var context : new ItemDisplayContext[]{ItemDisplayContext.HEAD, ItemDisplayContext.GUI,
@@ -129,6 +129,44 @@ class AppearanceTest {
             ItemStack unrelated = new ItemStack(Items.IRON_HELMET);
             unrelated.set(DataComponents.CUSTOM_NAME, Component.literal(material.anvilName));
             expect(model, unrelated, ItemDisplayContext.HEAD, null);
+        }
+        var artifactIds = new java.util.HashSet<String>();
+        for (var material : Appearance.Material.values()) {
+            if (!material.source.equals("Artifacts")) continue;
+            String path = material.model.getPath();
+            artifactIds.add(path);
+            boolean feet = path.endsWith("/bunny_hoppers");
+            for (var carrier : feet ? new net.minecraft.world.item.Item[]{Items.DIAMOND_BOOTS, Items.NETHERITE_BOOTS}
+                                    : new net.minecraft.world.item.Item[]{Items.DIAMOND_HELMET, Items.NETHERITE_HELMET}) {
+                var stack = new ItemStack(carrier);
+                stack.set(DataComponents.CUSTOM_NAME, Component.literal(material.anvilName));
+                expect(model, stack, ItemDisplayContext.GUI, path);
+                expect(model, stack, ItemDisplayContext.HEAD, null); // Uses the animated armor layer, not the item icon.
+                stack.set(DataComponents.CUSTOM_NAME, Component.literal(material.englishName));
+                expect(model, stack, ItemDisplayContext.GUI, path);
+                var slot = feet ? net.minecraft.world.entity.EquipmentSlot.FEET : net.minecraft.world.entity.EquipmentSlot.HEAD;
+                if (b23.mmp.client.artifacts.ArtifactWearables.match(stack, slot) != material) {
+                    throw new AssertionError("Exact English must also trigger the worn mesh: " + material.englishName);
+                }
+                stack.set(DataComponents.CUSTOM_NAME, Component.literal(material.englishName.toLowerCase(java.util.Locale.ROOT)));
+                expect(model, stack, ItemDisplayContext.GUI, null);
+                if (path.endsWith("/novelty_drinking_hat")) {
+                    for (String name : java.util.List.of("新型饮水帽", "新颖饮水帽")) {
+                        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+                        expect(model, stack, ItemDisplayContext.GUI, path);
+                    }
+                }
+            }
+            var wrongSlot = new ItemStack(feet ? Items.DIAMOND_HELMET : Items.DIAMOND_BOOTS);
+            wrongSlot.set(DataComponents.CUSTOM_NAME, Component.literal(material.anvilName));
+            expect(model, wrongSlot, ItemDisplayContext.GUI, null);
+            wrongSlot.set(DataComponents.CUSTOM_NAME, Component.literal(material.englishName));
+            expect(model, wrongSlot, ItemDisplayContext.GUI, null);
+        }
+        if (!artifactIds.equals(java.util.Set.of("artifacts/bunny_hoppers", "artifacts/snorkel", "artifacts/night_vision_goggles",
+                "artifacts/plastic_drinking_hat", "artifacts/novelty_drinking_hat", "artifacts/villager_hat",
+                "artifacts/superstitious_hat", "artifacts/anglers_hat", "artifacts/cowboy_hat"))) {
+            throw new AssertionError("Expected exactly nine named Artifacts appearances; got " + artifactIds);
         }
         verifyPreviewInstructions();
         var label = Appearance.Material.WITCH_HAT.carrierLabel();

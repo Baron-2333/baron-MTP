@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "b23_mmp:item/artifacts/night_vision_goggles"
+  }
+}

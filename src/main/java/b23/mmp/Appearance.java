@@ -94,37 +94,70 @@ public final class Appearance {
         MH_WOLFEARSBLUE("more_hats/wolfearsblue", "Wolfears [blue]"),
         MH_WOLFEARSGRAY("more_hats/wolfearsgray", "Wolfears [gray]"),
         MH_WOLFEARSORANGE("more_hats/wolfearsorange", "Wolfears [orange]"),
-        MH_WOLFEARSWHITE("more_hats/wolfearswhite", "Wolfears [white]");
+        MH_WOLFEARSWHITE("more_hats/wolfearswhite", "Wolfears [white]"),
+        ART_BUNNY_HOPPERS("artifacts/bunny_hoppers", "跃兔鞋", "Bunny Hoppers", Category.FEET),
+        ART_SNORKEL("artifacts/snorkel", "通气管", "Snorkel", Category.HEAD),
+        ART_NIGHT_VISION_GOGGLES("artifacts/night_vision_goggles", "夜视仪", "Night Vision Goggles", Category.HEAD),
+        ART_PLASTIC_DRINKING_HAT("artifacts/plastic_drinking_hat", "塑料饮水帽", "Plastic Drinking Hat", Category.HEAD),
+        ART_NOVELTY_DRINKING_HAT("artifacts/novelty_drinking_hat", "新型饮水帽", "Novelty Drinking Hat", Category.HEAD),
+        ART_VILLAGER_HAT("artifacts/villager_hat", "村民草帽", "Villager Hat", Category.HEAD),
+        ART_SUPERSTITIOUS_HAT("artifacts/superstitious_hat", "迷信之帽", "Superstitious Hat", Category.HEAD),
+        ART_ANGLERS_HAT("artifacts/anglers_hat", "钓鱼佬帽", "Angler's Hat", Category.HEAD),
+        ART_COWBOY_HAT("artifacts/cowboy_hat", "牛仔帽", "Cowboy Hat", Category.HEAD);
 
         public final Identifier model;
         public final String anvilName;
         public final String englishName;
         public final String source;
         private final Supplier<Item> base;
+        private final Category category;
 
         Material(String model, String anvilName, String englishName, String source, Supplier<Item> base) {
+            this(model, anvilName, englishName, source, base,
+                    source.equals("Farmer’s Delight") ? Category.HAND : Category.HEAD);
+        }
+
+        Material(String model, String anvilName, String englishName, Category category) {
+            this(model, anvilName, englishName, "Artifacts", category == Category.FEET ? () -> Items.DIAMOND_BOOTS
+                    : () -> Items.DIAMOND_HELMET, category);
+        }
+
+        private Material(String model, String anvilName, String englishName, String source, Supplier<Item> base,
+                         Category category) {
             this.model = Identifier.fromNamespaceAndPath("b23_mmp", model);
             this.anvilName = anvilName;
             this.englishName = englishName;
             this.source = source;
             this.base = base;
+            this.category = category;
         }
 
         Material(String model, String exactName) {
             this(model, exactName, exactName, "More Hats", () -> Items.DIAMOND_HELMET);
         }
 
-        public Category category() { return base.get() == Items.DIAMOND_HELMET ? Category.HEAD : Category.HAND; }
+        public Category category() { return category; }
+
+        public boolean armorMesh() { return source.equals("Artifacts"); }
+
+        private Item alternative() {
+            return switch (category) {
+                case HEAD -> Items.NETHERITE_HELMET;
+                case FEET -> Items.NETHERITE_BOOTS;
+                default -> null;
+            };
+        }
 
         public boolean headwear() { return category() == Category.HEAD; }
 
         public boolean accepts(Item item) {
-            return item == base.get() || (headwear() && item == Items.NETHERITE_HELMET);
+            return item == base.get() || item == alternative();
         }
 
         public Component carrierLabel() {
-            return headwear() ? Component.translatable("screen.b23_mmp.either_carrier", baseItemLabel(),
-                    Component.translatable(Items.NETHERITE_HELMET.getDescriptionId())) : baseItemLabel();
+            Item alternate = alternative();
+            return alternate == null ? baseItemLabel() : Component.translatable("screen.b23_mmp.either_carrier",
+                    baseItemLabel(), Component.translatable(alternate.getDescriptionId()));
         }
 
         public Component baseItemLabel() { return Component.translatable(base.get().getDescriptionId()); }
@@ -137,7 +170,15 @@ public final class Appearance {
     }
 
     private static final java.util.Map<String, Material> BY_NAME = java.util.Arrays.stream(Material.values())
-            .collect(java.util.stream.Collectors.toUnmodifiableMap(material -> material.anvilName, material -> material));
+            .flatMap(material -> {
+                var names = java.util.stream.Stream.of(material.anvilName);
+                if (material.armorMesh()) names = java.util.stream.Stream.concat(names, java.util.stream.Stream.of(material.englishName));
+                if (material == Material.ART_NOVELTY_DRINKING_HAT) {
+                    names = java.util.stream.Stream.concat(names, java.util.stream.Stream.of("新颖饮水帽"));
+                }
+                return names.map(name -> java.util.Map.entry(name, material));
+            })
+            .collect(java.util.stream.Collectors.toUnmodifiableMap(java.util.Map.Entry::getKey, java.util.Map.Entry::getValue));
 
     private Appearance() { }
 
@@ -166,16 +207,21 @@ public final class Appearance {
         return renderStack;
     }
 
-    public static Identifier modelFor(ItemStack stack, ItemDisplayContext context) {
+    public static Material materialFor(ItemStack stack) {
         if (stack.isEmpty()) return null;
         Component name = stack.get(DataComponents.CUSTOM_NAME);
         if (name == null) return null;
         Material material = BY_NAME.get(name.getString());
-        if (material == null || !material.accepts(stack.getItem())) return null;
+        return material != null && material.accepts(stack.getItem()) ? material : null;
+    }
+
+    public static Identifier modelFor(ItemStack stack, ItemDisplayContext context) {
+        Material material = materialFor(stack);
+        if (material == null) return null;
         boolean shown = switch (context) {
             case GUI, GROUND, FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND,
                     THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> true;
-            case HEAD -> material.headwear();
+            case HEAD -> material.headwear() && !material.armorMesh();
             default -> false;
         };
         return shown ? material.model : null;
