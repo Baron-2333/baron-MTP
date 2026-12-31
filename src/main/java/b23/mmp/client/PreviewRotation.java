@@ -9,6 +9,7 @@ public final class PreviewRotation {
     private int button;
     private float yaw;
     private float pitch;
+    private double zoom = 1.0;
 
     public boolean start(int pressed, boolean inside) {
         if (!inside || button != 0 || (pressed != InputConstants.MOUSE_BUTTON_LEFT
@@ -35,9 +36,18 @@ public final class PreviewRotation {
 
     public void cancelDrag() { button = 0; }
 
+    public boolean scroll(double amount, boolean inside) {
+        if (!inside || !Double.isFinite(amount) || amount == 0) return false;
+        zoom = Math.clamp(zoom * Math.pow(1.18, amount), 0.25, 2.5);
+        return true;
+    }
+
+    public float zoom() { return (float)zoom; }
+
     public void reset() {
         yaw = 0;
         pitch = 0;
+        zoom = 1.0;
         cancelDrag();
     }
 

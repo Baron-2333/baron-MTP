@@ -6,5 +6,6 @@
   "button.b23_mmp.reset_view": "复位",
   "screen.b23_mmp.drag_hint": "左键横转 · 右键竖转",
   "button.b23_mmp.copy_short": "复制",
-  "button.b23_mmp.reset_short": "复位"
+  "button.b23_mmp.reset_short": "复位",
+  "screen.b23_mmp.zoom_hint": "滚轮缩放"
 }

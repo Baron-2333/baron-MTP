@@ -97,7 +97,7 @@ def main():
                          "b23/mmp/client/MaterialCatalogScreen.class", "b23/mmp/client/CatalogKey.class"}
             for locale in ("en_us", "zh_cn"):
                 lang = json.loads(archive.read("assets/b23_mmp/lang/" + locale + ".json"))
-                assert {"key.b23_mmp.open_catalog", "screen.b23_mmp.catalog", "screen.b23_mmp.drag_hint",
+                assert {"key.b23_mmp.open_catalog", "screen.b23_mmp.catalog", "screen.b23_mmp.drag_hint", "screen.b23_mmp.zoom_hint",
                         "button.b23_mmp.copy_name", "button.b23_mmp.name_copied", "button.b23_mmp.reset_view",
                         "button.b23_mmp.copy_short", "button.b23_mmp.reset_short"} == lang.keys()
             for asset in ("witch_hat", "iron_knife"):

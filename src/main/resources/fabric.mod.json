@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "b23_mmp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "name": "B23-MMP",
   "description": "Model Material Porting \u2014 client-side appearance swaps from exact anvil names.",
   "environment": "client",

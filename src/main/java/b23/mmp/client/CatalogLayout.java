@@ -17,9 +17,14 @@ public record CatalogLayout(int x, int y, int width, int height, int sidebar, bo
     }
 
     public Box preview() {
-        int top = compact ? 30 : 48;
+        int top = compact ? 39 : 57;
         int footerSpace = compact ? 39 : 58;
         return new Box(x + sidebar + 3, y + top, width - sidebar - 11, height - top - footerSpace);
+    }
+
+    public Box zoomHint() {
+        var preview = preview();
+        return new Box(preview.x(), preview.y() - 10, preview.w(), 9);
     }
 
     public Box row(int index) {

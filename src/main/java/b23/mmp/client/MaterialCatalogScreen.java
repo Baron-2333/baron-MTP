@@ -102,6 +102,10 @@ public final class MaterialCatalogScreen extends Screen {
         return rotation.release(event.button()) || super.mouseReleased(event);
     }
 
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        return rotation.scroll(vertical, inPreview(x, y)) || super.mouseScrolled(x, y, horizontal, vertical);
+    }
+
     @Override public void removed() {
         rotation.cancelDrag();
         super.removed();
@@ -123,7 +127,7 @@ public final class MaterialCatalogScreen extends Screen {
         g.fill(left, top, right, bottom, 0xff202b33);
         g.fill(left, top, right, top + 2, 0xff8ac6ab);
         var preview = layout.preview();
-        g.fill(split, preview.y() - 11, right - 6, layout.copy().y() - 4, 0xff151e25);
+        g.fill(split, preview.y() - 21, right - 6, layout.copy().y() - 4, 0xff151e25);
         g.text(font, font.plainSubstrByWidth(title.getString(), layout.width() - 16), left + 8, top + 8, TEXT);
         for (Material material : MATERIALS) {
             var row = layout.row(material.ordinal());
@@ -132,7 +136,8 @@ public final class MaterialCatalogScreen extends Screen {
             g.item(samples[material.ordinal()], iconX, row.y() + (row.h() - 16) / 2);
         }
         int cx = preview.x() + preview.w() / 2;
-        g.centeredText(font, titleText(selected), cx, preview.y() - 10, TEXT);
+        g.centeredText(font, titleText(selected), cx, preview.y() - 20, TEXT);
+        g.centeredText(font, Component.translatable("screen.b23_mmp.zoom_hint"), cx, layout.zoomHint().y(), MUTED);
         if (preview.h() >= 18 && minecraft.player != null) {
             extractPreview(g, minecraft.player, samples[selected.ordinal()], preview.x(), preview.y(),
                     preview.right(), preview.bottom());
@@ -222,7 +227,7 @@ public final class MaterialCatalogScreen extends Screen {
         var tilt = new Quaternionf().rotateX((float)Math.toRadians(rotation.pitch()));
         var orientation = new Quaternionf().rotateZ((float)Math.PI).mul(tilt);
         float scale = Math.min((y2 - y1) / 2.65f, (x2 - x1) / 1.9f);
-        g.entity(state, scale, PreviewRotation.centeredTranslation(orientation),
+        g.entity(state, scale * rotation.zoom(), PreviewRotation.centeredTranslation(orientation),
                 orientation, tilt, x1, y1, x2, y2);
     }
 

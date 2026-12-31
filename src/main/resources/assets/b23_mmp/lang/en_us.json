@@ -4,7 +4,8 @@
   "button.b23_mmp.copy_name": "Copy name",
   "button.b23_mmp.name_copied": "Name copied",
   "button.b23_mmp.reset_view": "Reset view",
-  "screen.b23_mmp.drag_hint": "LMB: left/right · RMB: up/down",
+  "screen.b23_mmp.drag_hint": "LMB yaw · RMB pitch",
   "button.b23_mmp.copy_short": "Copy",
-  "button.b23_mmp.reset_short": "Reset"
+  "button.b23_mmp.reset_short": "Reset",
+  "screen.b23_mmp.zoom_hint": "Wheel zoom"
 }
