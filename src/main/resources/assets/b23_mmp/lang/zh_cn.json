@@ -7,5 +7,16 @@
   "screen.b23_mmp.drag_hint": "左键横转 · 右键竖转",
   "button.b23_mmp.copy_short": "复制",
   "button.b23_mmp.reset_short": "复位",
-  "screen.b23_mmp.zoom_hint": "滚轮缩放"
+  "screen.b23_mmp.zoom_hint": "滚轮缩放",
+  "button.b23_mmp.previous_page": "上一页",
+  "button.b23_mmp.next_page": "下一页",
+  "screen.b23_mmp.base_item": "物品：%s",
+  "screen.b23_mmp.anvil_name": "命名：%s",
+  "slot.b23_mmp.head": "头部",
+  "slot.b23_mmp.chest": "胸部",
+  "slot.b23_mmp.legs": "腿部",
+  "slot.b23_mmp.feet": "脚部",
+  "slot.b23_mmp.hand": "手持",
+  "button.b23_mmp.random_outfit": "随机装扮",
+  "screen.b23_mmp.empty_slot": "暂无外观"
 }

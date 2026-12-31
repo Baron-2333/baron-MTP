@@ -4,10 +4,11 @@ Minecraft Java 26.3 / Fabric Loader 0.20.1+ / Java 25。纯客户端，无需 Fa
 
 - 铁砧将钻石头盔改名为 `女巫帽`：铁砧输出、背包、手持、掉落时显示 Trickster 的立体帽，戴上后也显示该帽子。
 - 铁砧将铁剑改名为 `铁刀`：铁砧输出、背包、第一／第三人称手持、掉落时显示 Farmer’s Delight 的铁刀。
-- 进世界按默认 `F7` 打开材质图鉴，点选材质看自己皮肤的 3D 穿戴或手持预览。可在 `选项 → 控制 → 按键绑定 → 杂项` 修改快捷键。预览区左键拖动左右旋转、右键拖动绕躯干中心上下旋转；鼠标移到预览区滚轮缩放（25%–250%）；点击「复位」恢复正面和默认大小。点击「复制名称」后，到铁砧按 `Ctrl+V` 粘贴。预览不改背包或实际装备。
+- **More Hats 2.0：** 额外 76 款帽子，统一用钻石头盔。原版英文名区分大小写、保留括号；在 F7 图鉴先展开来源和款式，再选具体外观；用箭头或左栏滚轮翻页。选中后查看预览区的所需物品和铁砧名称，再复制原名。例如 `Crown [gold]`、`Knighthelmet`、`Divingmask [3]`。
+- 进世界按默认 `F7` 打开材质图鉴，点选材质看自己皮肤的 3D 穿戴或手持预览。可在 `选项 → 控制 → 按键绑定 → 杂项` 修改快捷键。预览区左键拖动左右旋转、右键拖动绕躯干中心上下旋转；鼠标移到预览区滚轮缩放（25%–250%）；点击「复位」恢复正面和默认大小。点击「复制名称」后，到铁砧按 `Ctrl+V` 粘贴。头部、胸部、腿部、脚部、手持各有分页；「随机装扮」给有素材的部位随机搭配，预览不改背包或实际装备。
 - 名称精确匹配。只在实际显示替代模型时隐藏附魔闪光与盔甲纹饰，原物品的组件、附魔效果和纹饰数据不变；未换模物品仍按原版显示。
 
-将 `build/libs/b23-mmp-0.2.4.jar` 放进 26.3 Fabric 实例的 `mods` 目录，只保留一个版本。进单人测试世界用铁砧分别改名，查看输出槽、背包和地面掉落；按 F5 看穿戴并换回未改名头盔。打开图鉴切换两项，确认预览关闭后装备没变。
+将 `build/libs/b23-mmp-0.4.0.jar` 放进 26.3 Fabric 实例的 `mods` 目录，只保留一个版本。进单人测试世界用铁砧分别改名，查看输出槽、背包和地面掉落；按 F5 看穿戴并换回未改名头盔。打开图鉴切换两项，确认预览关闭后装备没变。
 
 ## 离线构建
 
@@ -22,4 +23,6 @@ python -B build.py --jdk 'C:\path\to\jdk-25' --meta 'D:\modrinth\meta'
 - [Trickster](https://codeberg.org/trans-fish/trickster/src/commit/eb779508fff7dfb722260667e6837d155715d299)：`src/main/resources/assets/trickster/{models/item/witch_hat.json,textures/item/witch_hat.png}`。MIT，Copyright (c) 2024 enjarai；模型文件署名 Crephan。保留贴图和原几何，迁移贴图引用到本模组命名空间。
 - [Farmer’s Delight](https://github.com/vectorwing/FarmersDelight/tree/f4e3ccee470ccb2c20055859af4032a69ff89978)：`src/generated/resources/assets/farmersdelight/models/item/iron_knife.json` 和 `src/main/resources/assets/farmersdelight/textures/item/iron_knife.png`。MIT，Copyright (c) 2020 vectorwing；只迁移贴图引用。
 
-上游 MIT 原文在 `src/main/resources/META-INF/licenses/`，随 JAR 分发。未包含上游代码、玩法、音效或音乐。
+- [More Hats 2.0](https://modrinth.com/resourcepack/more-hats/version/riuuyy2b)（Ililii_/lilyqls，Modrinth 发布账号 oiioooiiiooi）：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。只移植上游命名规则引用的帽子和依赖，改为独立命名空间与钻石头盔载体；几何、头部变换、PNG 和动画时间保持原样。署名、改动和原包校验值见 `More-Hats-NOTICE.txt`。
+
+上游 MIT、CC BY 4.0 许可与署名位于 `src/main/resources/META-INF/licenses/`，随 JAR 分发。未包含上游代码、玩法、音效或音乐。

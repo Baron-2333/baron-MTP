@@ -99,8 +99,50 @@ class AppearanceTest {
                 throw new AssertionError("Preview must be an independent named stack: " + material);
             }
         }
+        int imported = 0;
+        var names = new java.util.HashSet<String>();
+        for (var material : Appearance.Material.values()) {
+            if (!material.source.equals("More Hats")) continue;
+            imported++;
+            if (!names.add(material.anvilName)) throw new AssertionError("Duplicate hat name: " + material.anvilName);
+            var stack = material.previewStack();
+            if (stack.getItem() != Items.DIAMOND_HELMET) throw new AssertionError("Wrong carrier");
+            for (var context : new ItemDisplayContext[]{ItemDisplayContext.GUI, ItemDisplayContext.GROUND,
+                    ItemDisplayContext.HEAD, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND}) {
+                expect(model, stack, context, material.model.getPath());
+            }
+            ItemStack wrong = new ItemStack(Items.IRON_HELMET);
+            wrong.set(DataComponents.CUSTOM_NAME, Component.literal(material.anvilName));
+            expect(model, wrong, ItemDisplayContext.HEAD, null);
+        }
+        if (imported != 76 || !names.containsAll(java.util.List.of("Crown [gold]", "Knighthelmet", "Divingmask [3]"))) {
+            throw new AssertionError("Expected 76 More Hats mappings; got " + imported);
+        }
+        verifyPreviewInstructions();
         verifyReplacementRenderStack(helmet, sword, wrongItem);
         System.out.println("AppearanceTest: match scope, preview, no replacement foil/trim and unchanged originals passed");
+    }
+
+    private static void verifyPreviewInstructions() throws Exception {
+        Method baseItemLabel;
+        try {
+            baseItemLabel = Appearance.Material.class.getMethod("baseItemLabel");
+        } catch (NoSuchMethodException e) {
+            throw new AssertionError("The catalog must expose the required carrier, not just the anvil name", e);
+        }
+        for (var material : Appearance.Material.values()) {
+            ItemStack sample = material.previewStack();
+            Component shown = (Component) baseItemLabel.invoke(material);
+            String key = sample.getItem().getDescriptionId();
+            if (!(shown.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents label)
+                    || !key.equals(label.getKey()) || !material.anvilName.equals(sample.getHoverName().getString())) {
+                throw new AssertionError("Catalog carrier and exact name must match the rules: " + material);
+            }
+        }
+        if (!Appearance.Material.IRON_KNIFE.previewStack().getItem().getDescriptionId().equals("item.minecraft.iron_sword")
+                || !Appearance.Material.WITCH_HAT.previewStack().getItem().getDescriptionId().equals("item.minecraft.diamond_helmet")) {
+            throw new AssertionError("The legacy rules must keep their carrier");
+        }
     }
 
     private static void verifyReplacementRenderStack(ItemStack helmet, ItemStack sword, ItemStack wrongItem) {

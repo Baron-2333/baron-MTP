@@ -7,5 +7,16 @@
   "screen.b23_mmp.drag_hint": "LMB yaw · RMB pitch",
   "button.b23_mmp.copy_short": "Copy",
   "button.b23_mmp.reset_short": "Reset",
-  "screen.b23_mmp.zoom_hint": "Wheel zoom"
+  "screen.b23_mmp.zoom_hint": "Wheel zoom",
+  "button.b23_mmp.previous_page": "Previous page",
+  "button.b23_mmp.next_page": "Next page",
+  "screen.b23_mmp.base_item": "Use: %s",
+  "screen.b23_mmp.anvil_name": "Name: %s",
+  "slot.b23_mmp.head": "Head",
+  "slot.b23_mmp.chest": "Chest",
+  "slot.b23_mmp.legs": "Legs",
+  "slot.b23_mmp.feet": "Feet",
+  "slot.b23_mmp.hand": "Held",
+  "button.b23_mmp.random_outfit": "Random outfit",
+  "screen.b23_mmp.empty_slot": "No appearances"
 }

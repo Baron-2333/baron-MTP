@@ -1,0 +1,16 @@
+More Hats 2.0 by Ililii_/lilyqls (creator credit in the original pack.mcmeta).
+Modrinth publisher: oiioooiiiooi.
+Project: https://modrinth.com/resourcepack/more-hats
+Release: https://modrinth.com/resourcepack/more-hats/version/riuuyy2b
+Original archive: MoreHats-v2.0.zip
+SHA-512: 347ee130c993467957ff0b5eb55cd8a314a24293e3ae03e502d09e14025e25de29796e572c0c7c39162af0d6bf90cc7db3510be731250aa5dc8a3bf7b21c81ea
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+B23-MMP uses the 76 hats selected by the upstream carved pumpkin item definition,
+including their dependent textures and texture animation metadata. Changes:
+relocated assets to the b23_mmp namespace, rewrote internal texture identifiers,
+created standalone item model definitions, and mapped the original exact names
+to a diamond helmet rather than a carved pumpkin. Geometry, display transforms,
+PNG data, and animation timings are unchanged. No upstream vanilla overrides,
+pumpkin overlay, microphone, or unreferenced models are included.

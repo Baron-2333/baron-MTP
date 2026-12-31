@@ -69,6 +69,12 @@ def main():
             ROOT / "src/test/java/b23/mmp/client/PreviewRotationTest.java")
         run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
             ROOT / "src/test/java/b23/mmp/client/CatalogLayoutTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
+            ROOT / "src/test/java/b23/mmp/client/CatalogGroupsTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
+            ROOT / "src/test/java/b23/mmp/client/CatalogLabelTest.java")
+        run("java", "-Djava.io.tmpdir=" + temp, "-cp", str(classes),
+            ROOT / "src/test/java/b23/mmp/client/PreviewOutfitTest.java")
         if args.test_only:
             return
         for owner, method, desc in (
@@ -99,13 +105,42 @@ def main():
                 lang = json.loads(archive.read("assets/b23_mmp/lang/" + locale + ".json"))
                 assert {"key.b23_mmp.open_catalog", "screen.b23_mmp.catalog", "screen.b23_mmp.drag_hint", "screen.b23_mmp.zoom_hint",
                         "button.b23_mmp.copy_name", "button.b23_mmp.name_copied", "button.b23_mmp.reset_view",
-                        "button.b23_mmp.copy_short", "button.b23_mmp.reset_short"} == lang.keys()
+                        "button.b23_mmp.copy_short", "button.b23_mmp.reset_short",
+                        "button.b23_mmp.previous_page", "button.b23_mmp.next_page",
+                        "screen.b23_mmp.base_item", "screen.b23_mmp.anvil_name", "screen.b23_mmp.empty_slot",
+                        "slot.b23_mmp.head", "slot.b23_mmp.chest", "slot.b23_mmp.legs", "slot.b23_mmp.feet",
+                        "slot.b23_mmp.hand", "button.b23_mmp.random_outfit"} == lang.keys()
             for asset in ("witch_hat", "iron_knife"):
                 prefix = "assets/b23_mmp/"
                 required |= {prefix + "items/" + asset + ".json", prefix + "models/item/" + asset + ".json", prefix + "textures/item/" + asset + ".png"}
                 model_id = json.loads(archive.read(prefix + "items/" + asset + ".json"))["model"]["model"]
                 assert model_id == "b23_mmp:item/" + asset
                 assert archive.read(prefix + "textures/item/" + asset + ".png").startswith(b"\x89PNG\r\n\x1a\n")
+            required |= {"META-INF/licenses/More-Hats-NOTICE.txt", "META-INF/licenses/CC-BY-4.0.txt"}
+            base = "assets/b23_mmp/"
+            definitions = {name.removeprefix(base + "items/more_hats/").removesuffix(".json")
+                           for name in names if name.startswith(base + "items/more_hats/") and name.endswith(".json")}
+            registry = (ROOT / "src/main/java/b23/mmp/Appearance.java").read_text(encoding="utf-8")
+            mapped = set(re.findall(r'MH_[A-Z0-9_]+\("more_hats/([a-z0-9_]+)"', registry))
+            assert len(definitions) == 76 and definitions == mapped
+            pngs = set()
+            for model_id in definitions:
+                definition_path = f"{base}items/more_hats/{model_id}.json"
+                model_path = f"item/more_hats/{model_id}"
+                assert json.loads(archive.read(definition_path))["model"]["model"] == "b23_mmp:" + model_path
+                model = json.loads(archive.read(base + "models/" + model_path + ".json"))
+                assert model["elements"] and model["display"]["head"]
+                for texture in model["textures"].values():
+                    assert texture.startswith("b23_mmp:item/more_hats/"), texture
+                    png = base + "textures/" + texture.removeprefix("b23_mmp:") + ".png"
+                    assert archive.read(png).startswith(b"\x89PNG\r\n\x1a\n"), png
+                    pngs.add(png)
+            actual_pngs = {name for name in names if name.startswith(base + "textures/item/more_hats/")
+                           and name.endswith(".png")}
+            assert len(pngs) == 66 and pngs == actual_pngs
+            assert {name.removesuffix(".mcmeta") for name in names if name.startswith(base + "textures/item/more_hats/")
+                    and name.endswith(".png.mcmeta")} == {f"{base}textures/item/more_hats/{n}.png"
+                    for n in ("cigarette", "trashlid", "maniacmask", "tv")}
             assert required <= names and archive.testzip() is None, required - names
             assert not any(n.endswith(("Test.class", ".jar")) or n.startswith("assets/minecraft/") for n in names)
         dest = out / "libs" / jar.name

@@ -14,9 +14,15 @@ abstract class ModelManagerMixin {
     @Inject(method = "apply", at = @At("TAIL"))
     private void b23mmp$reportBakedAppearances(CallbackInfo ci) {
         ModelManager models = (ModelManager)(Object)this;
-        boolean hat = !(models.getItemModel(Appearance.WITCH_HAT) instanceof MissingItemModel);
-        boolean knife = !(models.getItemModel(Appearance.IRON_KNIFE) instanceof MissingItemModel);
-        if (hat && knife) LogUtils.getLogger().info("[B23-MMP] Baked both appearance models");
-        else LogUtils.getLogger().warn("[B23-MMP] Appearance fallback: witch_hat={}, iron_knife={}", hat, knife);
+        var catalog = Appearance.Material.values();
+        int available = 0;
+        for (var material : catalog) {
+            if (models.getItemModel(material.model) instanceof MissingItemModel) {
+                LogUtils.getLogger().warn("[B23-MMP] Missing appearance: {}", material.model);
+            } else {
+                available++;
+            }
+        }
+        LogUtils.getLogger().info("[B23-MMP] Baked {} / {} appearance models", available, catalog.length);
     }
 }

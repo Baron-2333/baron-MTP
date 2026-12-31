@@ -27,8 +27,9 @@ abstract class LivingEntityRendererMixin {
                                                float partialTick, CallbackInfo ci) {
         if (!(state instanceof AvatarRenderState)) return;
         ItemStack helmet = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (Appearance.modelFor(helmet, ItemDisplayContext.HEAD) != null
-                && !(Minecraft.getInstance().getModelManager().getItemModel(Appearance.WITCH_HAT) instanceof MissingItemModel)) {
+        var replacement = Appearance.modelFor(helmet, ItemDisplayContext.HEAD);
+        if (replacement != null
+                && !(Minecraft.getInstance().getModelManager().getItemModel(replacement) instanceof MissingItemModel)) {
             // Vanilla cleared headItem for armor. Repopulate it for CustomHeadLayer only.
             itemModelResolver.updateForLiving(state.headItem, helmet, ItemDisplayContext.HEAD, entity);
         }
